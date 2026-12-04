@@ -39,7 +39,7 @@
 | Lịch chạy             | `croner` trong tiến trình resolver                       | Mọi job đọc trạng thái từ DB nên chạy lại không sinh trùng.                                                                                                                                                        |
 | Lưu trữ               | Postgres 17 + Drizzle                                    | Market, nến đã lưu, file bằng chứng, giá hiển thị.                                                                                                                                                                 |
 | Live tới trình duyệt  | SSE từ backend                                           | Một kết nối CoinGecko, phát lại cho mọi người xem.                                                                                                                                                                 |
-| Chương trình          | Anchor, client sinh bằng Codama                          | Tài liệu ghi "Anchor 1.2.x". npm `@coral-xyz/anchor` mới nhất là 0.32.1. Phải xác minh phiên bản ở phase 0.                                                                                                        |
+| Chương trình | Anchor 1.2.2, Solana CLI 4.1.2, client sinh bằng Codama | Đã xác minh 4/12. Gói TypeScript đổi tên thành `@anchor-lang/core`. Toolchain chạy trong Ubuntu WSL, không dùng Docker (image 10 GB). |
 | Kiểm thử chương trình | LiteSVM (đơn vị), Surfpool (tích hợp, tua thời gian)     | Theo tài liệu kỹ thuật.                                                                                                                                                                                            |
 
 ### Cấu trúc repo
