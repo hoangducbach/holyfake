@@ -1,12 +1,14 @@
 import { config, EnvError, parseEnv, resolverEnvSchema } from "@holyfake/config";
 import { createDb, migrateDatabase } from "@holyfake/db";
 import { Cron } from "croner";
+import { CANDLE_JOB_EVERY_SEC, runCandles } from "./candles";
 import { noopChainGateway } from "./chain";
 import { createCoinGeckoSource, isAuthError } from "./coingecko";
 import { runDiscover } from "./discover";
 import { createPgStore } from "./pg-store";
 import { runPrices } from "./prices";
 import { retry } from "./retry";
+import { runSettle } from "./settle-job";
 import type { Logger } from "./types";
 
 const log: Logger = {
@@ -88,9 +90,19 @@ const jobs: Job[] = [
         store,
         now,
         log,
-        touchProbeRatio: config.settle.touchProbeRatio,
-        isFatal: isAuthError,
       })),
+    }),
+  },
+  {
+    name: "candles",
+    everySec: CANDLE_JOB_EVERY_SEC,
+    run: async () => ({ ...(await runCandles({ source, store, now, log, isFatal: isAuthError })) }),
+  },
+  {
+    name: "settle",
+    everySec: CANDLE_JOB_EVERY_SEC,
+    run: async () => ({
+      ...(await runSettle({ store, chain: noopChainGateway, now, log, rules: config.settle })),
     }),
   },
 ];

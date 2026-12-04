@@ -1,21 +1,14 @@
-import type { Candle } from "@holyfake/core";
 import type { PriceStore } from "./store";
-import { chunk, shouldProbeTouch, touchedAtFromCandles } from "./touch";
 import type { Logger, MarketDataSource } from "./types";
 
 /** Documented limit of the megafilter's address list; the multi-pool endpoint takes the same. */
 export const POOLS_PER_CALL = 50;
-const CANDLE_SEC = 60;
-const MAX_CANDLES = 1000;
-const EXTRA_CANDLES = 5;
 
 export interface PriceDeps {
   source: MarketDataSource;
   store: PriceStore;
   now: () => number;
   log: Logger;
-  touchProbeRatio: number;
-  isFatal?: (error: unknown) => boolean;
 }
 
 export interface PriceSummary {
@@ -23,15 +16,18 @@ export interface PriceSummary {
   openMarkets: number;
   pools: number;
   priced: number;
-  probes: number;
-  touched: number;
-  errors: number;
+}
+
+export function chunk<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
 }
 
 /**
- * One price pass: close expired markets, one multi-pool call for the rest, store each price with
- * the time it arrived, and for markets near K read candles to set the touch label from a close.
- * A pool missing from the response keeps its old price and old timestamp.
+ * One price pass: close expired markets, one multi-pool call for the rest, and store each price
+ * with the time it arrived. A pool missing from the response keeps its old price and old
+ * timestamp. The touched label is not set here: the candle job sets it from stored candles.
  */
 export async function runPrices(deps: PriceDeps): Promise<PriceSummary> {
   const now = deps.now();
@@ -40,9 +36,6 @@ export async function runPrices(deps: PriceDeps): Promise<PriceSummary> {
     openMarkets: 0,
     pools: 0,
     priced: 0,
-    probes: 0,
-    touched: 0,
-    errors: 0,
   };
   const open = await deps.store.listOpen();
   summary.openMarkets = open.length;
@@ -56,54 +49,6 @@ export async function runPrices(deps: PriceDeps): Promise<PriceSummary> {
   for (const [pool, price] of prices) {
     await deps.store.setPrice(pool, price, now);
     summary.priced++;
-  }
-
-  const candlesByPool = new Map<string, Candle[]>();
-  for (const market of open) {
-    const price = prices.get(market.referencePool);
-    if (price === undefined) continue;
-    if (
-      !shouldProbeTouch({
-        price,
-        k: market.k,
-        ratio: deps.touchProbeRatio,
-        touchedAt: market.touchedAt,
-      })
-    ) {
-      continue;
-    }
-    try {
-      let candles = candlesByPool.get(market.referencePool);
-      if (!candles) {
-        summary.probes++;
-        candles = await deps.source.candles(market.referencePool, {
-          beforeTimestamp: now,
-          limit: Math.min(
-            MAX_CANDLES,
-            Math.ceil((now - market.openTs) / CANDLE_SEC) + EXTRA_CANDLES,
-          ),
-        });
-        candlesByPool.set(market.referencePool, candles);
-      }
-      const touchedAt = touchedAtFromCandles({
-        candles,
-        openTs: market.openTs,
-        closeTs: market.closeTs,
-        k: market.k,
-        now,
-      });
-      if (touchedAt !== null) {
-        await deps.store.setTouchedAt(market.id, touchedAt);
-        summary.touched++;
-      }
-    } catch (error) {
-      if (deps.isFatal?.(error)) throw error;
-      summary.errors++;
-      deps.log.error("touch probe failed", {
-        marketId: market.id,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
   }
   return summary;
 }

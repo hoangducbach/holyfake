@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -30,6 +31,8 @@ export const marketState = pgEnum("market_state", [
   "finalized",
   "voided",
 ]);
+
+export const marketOutcome = pgEnum("market_outcome", ["MISS", "HOLD", "FAKE"]);
 
 export type TokenSafety = {
   mint_authority: string | null | undefined;
@@ -74,6 +77,15 @@ export const markets = pgTable(
     lastPrice: numeric("last_price"),
     priceUpdatedAt: unixSeconds("price_updated_at"),
     onchainAddress: text("onchain_address"),
+    /** Result of the settle job. All null until the market is `proposed`. */
+    outcome: marketOutcome("outcome"),
+    settlePrice: numeric("settle_price"),
+    /** Official touch: some candle close or the settle price reached K. Not the live label `touchedAt`. */
+    touched: boolean("touched"),
+    held: boolean("held"),
+    proposedAt: unixSeconds("proposed_at"),
+    /** Why the market is `under_review`; null otherwise. */
+    reviewReason: text("review_reason"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -107,3 +119,37 @@ export const marketCandles = pgTable(
   },
   (t) => [primaryKey({ columns: [t.marketId, t.t] })],
 );
+
+/**
+ * Every finished 1-minute candle of a pool that has an unsettled market, shared by all markets of
+ * the pool. Values are CoinGecko's digits as text, exactly as core's `candleFromRow` makes them.
+ */
+export const poolCandles = pgTable(
+  "pool_candles",
+  {
+    poolAddress: text("pool_address").notNull(),
+    t: unixSeconds("t").notNull(),
+    o: text("o").notNull(),
+    h: text("h").notNull(),
+    l: text("l").notNull(),
+    c: text("c").notNull(),
+    v: text("v").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.poolAddress, t.t] })],
+);
+
+/** When the candles of a pool were last fetched successfully. Settlement waits for a fetch after close_ts. */
+export const poolFetches = pgTable("pool_fetches", {
+  poolAddress: text("pool_address").primaryKey(),
+  fetchedAt: unixSeconds("fetched_at").notNull(),
+});
+
+/** The settle proof, written once. `json` is served verbatim and `sha256` is its hash. */
+export const marketProofs = pgTable("market_proofs", {
+  marketId: uuid("market_id")
+    .primaryKey()
+    .references(() => markets.id),
+  json: text("json").notNull(),
+  sha256: text("sha256").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -74,9 +74,9 @@ Base `https://pro-api.coingecko.com/api/v3`, key in header `x-cg-pro-api-key`, n
 | Reference pool | `/onchain/networks/solana/tokens/{token}/pools` | when opening |
 | Pool state | `/onchain/networks/solana/pools/{pool}` | when opening |
 | List prices | `/onchain/networks/solana/pools/multi/{pools}` | every 60 s, one call for all open markets |
-| P0, S, touch | `/onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=1&currency=usd&token=base` | at open, at close, and while price ≥ 97% of K |
+| P0, S, touch, chart | `/onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=1&currency=usd&token=base` | every 60 s for each pool with an open or unsettled market; stored in Postgres |
 
-"Touched" label before settlement: the 60-second multi-pool price is only a cheap filter. When it is at or above `settle.touchProbeRatio` × K, fetch that pool's 1-minute candles and set the label from a candle **close**. The official result is always recomputed at settlement.
+"Touched" label before settlement: after each candle fetch, the label is set from the first stored candle **close** at or above K. The multi-pool price is for display only. The official result is always recomputed at settlement.
 
 Errors: 429 → retry with exponential backoff and jitter. 401 → stop and alert. 500/503/timeout → retry; a settlement failing for over 30 minutes puts the market under review.
 

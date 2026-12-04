@@ -1,3 +1,5 @@
+import type { Candle } from "@holyfake/core";
+
 export interface MarketRow {
   id: string;
   tokenAddress: string;
@@ -15,9 +17,26 @@ export interface MarketRow {
   touchedAt: number | null;
   lastPrice: string | null;
   priceUpdatedAt: number | null;
+  outcome: "MISS" | "HOLD" | "FAKE" | null;
+  settlePrice: string | null;
+  touched: boolean | null;
+  held: boolean | null;
+  proposedAt: number | null;
+  reviewReason: string | null;
+  proofSha256: string | null;
+}
+
+export interface StoredProof {
+  json: string;
+  sha256: string;
 }
 
 export interface MarketRepo {
   listOpen(nowSec: number): Promise<MarketRow[]>;
+  /** Markets whose close_ts passed in the last 24 hours, newest close first. */
+  listEnded(nowSec: number): Promise<MarketRow[]>;
   get(id: string): Promise<MarketRow | null>;
+  /** Stored candles of a pool with from <= t < to, ascending. */
+  candles(pool: string, from: number, to: number): Promise<Candle[]>;
+  proof(marketId: string): Promise<StoredProof | null>;
 }

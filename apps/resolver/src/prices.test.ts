@@ -1,30 +1,22 @@
-import { config } from "@holyfake/config";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FakeSource, FakeStore } from "./fakes";
-import { type PriceDeps, runPrices } from "./prices";
-import { candle, NOW, silentLog } from "./test-support";
+import { FakeSource, FakeStore, fakeMarket } from "./fakes";
+import { chunk, type PriceDeps, runPrices } from "./prices";
+import { NOW, silentLog } from "./test-support";
 
 const OPEN_TS = NOW - 1800;
 
 function addMarket(store: FakeStore, over: Partial<(typeof store.markets)[number]> = {}) {
   const id = over.id ?? `m${store.markets.length + 1}`;
-  store.markets.push({
-    id,
-    tokenAddress: `tok-${id}`,
-    referencePool: `pool-${id}`,
-    p0: "1",
-    k: "1.25",
-    kBps: 2500,
-    durationSec: 3600,
-    openTs: OPEN_TS,
-    closeTs: OPEN_TS + 3600,
-    state: "open",
-    touchedAt: null,
-    lastPrice: null,
-    priceUpdatedAt: null,
-    onchainAddress: null,
-    ...over,
-  });
+  store.markets.push(
+    fakeMarket({
+      id,
+      tokenAddress: `tok-${id}`,
+      referencePool: `pool-${id}`,
+      openTs: OPEN_TS,
+      closeTs: OPEN_TS + 3600,
+      ...over,
+    }),
+  );
 }
 
 let source: FakeSource;
@@ -39,7 +31,6 @@ beforeEach(() => {
     store,
     now: () => NOW,
     log: silentLog,
-    touchProbeRatio: config.settle.touchProbeRatio,
   };
 });
 
@@ -94,53 +85,11 @@ describe("runPrices", () => {
     expect(store.markets.map((m) => m.state)).toEqual(["closed", "open"]);
     expect(source.calls.prices).toEqual([["pool-b"]]);
   });
+});
 
-  describe("touch", () => {
-    it("does not fetch candles while the price is under 97% of K", async () => {
-      addMarket(store);
-      source.priceByPool.set("pool-m1", "1.2");
-      await runPrices(deps);
-      expect(source.calls.candles).toEqual([]);
-      expect(store.markets[0]?.touchedAt).toBeNull();
-    });
-
-    it("sets touched_at from the first candle close at or above K, not from the spot price", async () => {
-      addMarket(store);
-      source.priceByPool.set("pool-m1", "1.3");
-      source.candlesByPool.set("pool-m1", [
-        candle(OPEN_TS, "1.0"),
-        candle(OPEN_TS + 600, "1.26"),
-        candle(OPEN_TS + 660, "1.3"),
-      ]);
-      await runPrices(deps);
-      expect(source.calls.candles).toEqual(["pool-m1"]);
-      expect(store.markets[0]?.touchedAt).toBe(OPEN_TS + 600);
-    });
-
-    it("stays untouched when the spot price is above K but no candle closed at or above K", async () => {
-      addMarket(store);
-      source.priceByPool.set("pool-m1", "1.4");
-      source.candlesByPool.set("pool-m1", [candle(OPEN_TS + 600, "1.1", { h: "1.9" })]);
-      await runPrices(deps);
-      expect(store.markets[0]?.touchedAt).toBeNull();
-    });
-
-    it("does not fetch candles again for a market that is already touched", async () => {
-      addMarket(store, { touchedAt: OPEN_TS + 60 });
-      source.priceByPool.set("pool-m1", "2");
-      await runPrices(deps);
-      expect(source.calls.candles).toEqual([]);
-      expect(store.markets[0]?.touchedAt).toBe(OPEN_TS + 60);
-    });
-
-    it("fetches a shared pool's candles once for several markets", async () => {
-      addMarket(store, { id: "a", referencePool: "shared" });
-      addMarket(store, { id: "b", referencePool: "shared", kBps: 5000, k: "1.5" });
-      source.priceByPool.set("shared", "1.26");
-      source.candlesByPool.set("shared", [candle(OPEN_TS + 600, "1.26")]);
-      await runPrices(deps);
-      expect(source.calls.candles).toEqual(["shared"]);
-      expect(store.markets.map((m) => m.touchedAt)).toEqual([OPEN_TS + 600, null]);
-    });
+describe("chunk", () => {
+  it("splits into groups of at most the size", () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunk([], 3)).toEqual([]);
   });
 });

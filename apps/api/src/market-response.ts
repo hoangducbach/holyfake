@@ -9,7 +9,11 @@ export const ATTRIBUTION = {
 } as const;
 
 /** The one place a database row becomes an API market. */
-export function toMarketResponse(row: MarketRow, nowSec: number): Market {
+export function toMarketResponse(
+  row: MarketRow,
+  nowSec: number,
+  challengePeriodSec: number,
+): Market {
   const outcomePrices = placeholderOutcomePrices();
   return {
     id: row.id,
@@ -31,6 +35,15 @@ export function toMarketResponse(row: MarketRow, nowSec: number): Market {
     touchedAt: row.touchedAt,
     lastPrice: row.lastPrice,
     priceUpdatedAt: row.priceUpdatedAt,
+    outcome: row.outcome,
+    settlePrice: row.settlePrice,
+    touched: row.touched,
+    held: row.held,
+    proposedAt: row.proposedAt,
+    claimableAt: row.proposedAt === null ? null : row.proposedAt + challengePeriodSec,
+    reviewReason: row.reviewReason,
+    proofSha256: row.proofSha256,
+    proofUrl: row.proofSha256 === null ? null : `/markets/${row.id}/proof`,
     outcomePrices,
     dumpChance: dumpChance({ hold: outcomePrices.hold, fake: outcomePrices.fake }),
     attribution: ATTRIBUTION,

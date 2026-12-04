@@ -1,7 +1,7 @@
 import { config } from "@holyfake/config";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type DiscoverDeps, runDiscover } from "./discover";
-import { FakeChain, FakeSource, FakeStore } from "./fakes";
+import { FakeChain, FakeSource, FakeStore, fakeMarket } from "./fakes";
 import { candle, NOW, poolFacts, silentLog } from "./test-support";
 import type { TokenInfo } from "./types";
 
@@ -137,22 +137,15 @@ describe("runDiscover", () => {
   it("opens only what fits when some markets are already open", async () => {
     for (const t of ["A", "B", "C", "D"]) trendingToken(source, t);
     store.markets.push(
-      ...Array.from({ length: 18 }, (_, i) => ({
-        id: `old${i}`,
-        tokenAddress: `old${i}`,
-        referencePool: "x",
-        p0: "1",
-        k: "2",
-        kBps: 2500,
-        durationSec: 3600,
-        openTs: 0,
-        closeTs: NOW + 1000,
-        state: "open" as const,
-        touchedAt: null,
-        lastPrice: null,
-        priceUpdatedAt: null,
-        onchainAddress: null,
-      })),
+      ...Array.from({ length: 18 }, (_, i) =>
+        fakeMarket({
+          id: `old${i}`,
+          tokenAddress: `old${i}`,
+          referencePool: "x",
+          k: "2",
+          closeTs: NOW + 1000,
+        }),
+      ),
     );
     await runDiscover(deps);
     expect(store.markets).toHaveLength(20);

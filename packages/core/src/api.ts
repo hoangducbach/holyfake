@@ -19,6 +19,8 @@ export const marketStateSchema = z.enum([
   "voided",
 ]);
 
+export const outcomeSchema = z.enum(["MISS", "HOLD", "FAKE"]);
+
 export const attributionSchema = z.object({
   text: z.literal("Data by CoinGecko API"),
   url: z.literal("https://www.coingecko.com/en/api"),
@@ -59,6 +61,23 @@ export const marketSchema = z.object({
   lastPrice: decimalString.nullable(),
   /** When `lastPrice` was received. Not refreshed if no new price arrives. */
   priceUpdatedAt: unixSeconds.nullable(),
+  /** MISS, HOLD or FAKE. null until the market is proposed. */
+  outcome: outcomeSchema.nullable(),
+  /** Settle price S (VWAP of the last 5 minutes). null until proposed. */
+  settlePrice: decimalString.nullable(),
+  /** Official result: a candle closed at or above K, or S did. null until proposed. Not the live `touchedAt` label. */
+  touched: z.boolean().nullable(),
+  /** S at or above K. null until proposed. */
+  held: z.boolean().nullable(),
+  proposedAt: unixSeconds.nullable(),
+  /** proposedAt plus the challenge period: when the market can be finalized. */
+  claimableAt: unixSeconds.nullable(),
+  /** Why the market is under review, e.g. "candle_gap". null otherwise. */
+  reviewReason: z.string().nullable(),
+  /** sha256 of the proof file, once there is one. */
+  proofSha256: z.string().nullable(),
+  /** Path of the proof file on this API (`/markets/:id/proof`), or null before there is one. */
+  proofUrl: z.string().nullable(),
   outcomePrices: outcomePricesSchema,
   /** FAKE / (HOLD + FAKE) as a decimal fraction, e.g. "0.5". */
   dumpChance: decimalString.nullable(),
@@ -70,7 +89,9 @@ export const marketListSchema = z.object({
   serverTime: unixSeconds,
 });
 
-export const errorSchema = z.object({ error: z.enum(["not_found", "invalid_id"]) });
+export const errorSchema = z.object({
+  error: z.enum(["not_found", "invalid_id", "invalid_query"]),
+});
 
 export type Market = z.infer<typeof marketSchema>;
 export type MarketList = z.infer<typeof marketListSchema>;
@@ -83,3 +104,6 @@ export const candleListSchema = z.object({
   attribution: attributionSchema,
 });
 export type CandleList = z.infer<typeof candleListSchema>;
+
+/** Response header of `GET /markets/:id/proof` that carries the sha256 of the body. */
+export const PROOF_SHA256_HEADER = "X-Proof-Sha256";

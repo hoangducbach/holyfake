@@ -25,7 +25,6 @@ export const configSchema = z.object({
     settlePriceMinCandles: positiveInt,
     reviewGapMinutes: positiveInt,
     challengePeriodSec: positiveInt,
-    touchProbeRatio: z.number().gt(0).lte(1),
   }),
   polling: z.object({
     trendingMinutes: positiveInt,
@@ -57,7 +56,6 @@ export const config: HolyfakeConfig = configSchema.parse({
     settlePriceMinCandles: 3,
     reviewGapMinutes: 10,
     challengePeriodSec: 300,
-    touchProbeRatio: 0.97,
   },
   polling: {
     trendingMinutes: 15,
