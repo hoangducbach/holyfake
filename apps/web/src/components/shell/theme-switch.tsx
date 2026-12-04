@@ -3,6 +3,7 @@
 import { Switch, useIsHydrated } from "@heroui/react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { flushSync } from "react-dom";
 import { labels } from "@/data/labels";
 
 /** Dark by default; next-themes keeps the choice in localStorage across reloads. */
@@ -11,12 +12,21 @@ export function ThemeSwitch() {
   const hydrated = useIsHydrated();
   const isDark = !hydrated || resolvedTheme !== "light";
 
+  // The page cross-fades between themes (globals.css times it), so the switch reads as one change,
+  // not a flicker of colours. Reduced motion, or a browser without view transitions: instant.
+  const change = (on: boolean) => {
+    const apply = () => flushSync(() => setTheme(on ? "dark" : "light"));
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !document.startViewTransition) apply();
+    else document.startViewTransition(apply);
+  };
+
   return (
     <Switch
       // Hidden, not absent, until the stored theme is known: no flash of the wrong state.
       className={`min-h-11 justify-center ${hydrated ? "" : "invisible"}`}
       isSelected={isDark}
-      onChange={(on) => setTheme(on ? "dark" : "light")}
+      onChange={change}
     >
       <Switch.Content>
         <Switch.Control>

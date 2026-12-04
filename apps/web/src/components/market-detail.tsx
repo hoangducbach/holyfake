@@ -14,6 +14,7 @@ import { HoldingsCard } from "./holdings-card";
 import { InfoTip } from "./info-tip";
 import { TargetChip, TokenAvatar } from "./market-bits";
 import { DumpChance, PriceList } from "./market-card";
+import { Swap } from "./motion";
 import { ResultCard } from "./result-card";
 import { SetsCard } from "./sets-card";
 import { StatePanel } from "./state-panel";
@@ -44,11 +45,11 @@ export function MarketDetail({
           <TokenAvatar size="lg" token={market.token} />
           <div className="flex min-w-0 flex-col">
             <h1 className="text-2xl font-semibold">{market.token.symbol}</h1>
-            <p className="text-sm text-muted">{market.token.name}</p>
+            <p className="text-sm text-muted [.light_&]:text-foreground">{market.token.name}</p>
           </div>
           <TargetChip market={market} />
         </div>
-        <p className="text-muted">
+        <p className="text-muted [.light_&]:text-foreground">
           {labels.market.question(
             market.token.symbol,
             formatTokenPrice(market.k),
@@ -62,36 +63,38 @@ export function MarketDetail({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:order-last">
-          {market.state === "open" ? (
-            <>
-              <Card>
-                <Card.Content className="flex-row items-start justify-between gap-2">
-                  <DumpChance market={market} size="lg" />
-                  <InfoTip label={labels.market.aboutDumpChance}>
-                    {labels.market.dumpChanceHelp}
-                  </InfoTip>
-                </Card.Content>
-              </Card>
-              {market.chain ? <LowFundsNotice /> : null}
-              <BuyPanel chain={market.chain} prices={market.prices} />
-            </>
-          ) : (
-            <>
-              <ResultCard market={market} />
-              <Card>
-                <Card.Header>
-                  <Card.Title className="text-lg font-medium">
-                    {labels.market.closingPrices}
-                  </Card.Title>
-                </Card.Header>
-                <Card.Content>
-                  <PriceList
-                    prices={market.state === "voided" ? market.closingPrices : market.prices}
-                  />
-                </Card.Content>
-              </Card>
-            </>
-          )}
+          <Swap className="flex flex-col gap-6" id={market.state === "open" ? "open" : "ended"}>
+            {market.state === "open" ? (
+              <>
+                <Card>
+                  <Card.Content className="flex-row items-start justify-between gap-2">
+                    <DumpChance market={market} size="lg" />
+                    <InfoTip label={labels.market.aboutDumpChance}>
+                      {labels.market.dumpChanceHelp}
+                    </InfoTip>
+                  </Card.Content>
+                </Card>
+                {market.chain ? <LowFundsNotice /> : null}
+                <BuyPanel chain={market.chain} prices={market.prices} />
+              </>
+            ) : (
+              <>
+                <ResultCard market={market} />
+                <Card>
+                  <Card.Header>
+                    <Card.Title className="text-lg font-medium">
+                      {labels.market.closingPrices}
+                    </Card.Title>
+                  </Card.Header>
+                  <Card.Content>
+                    <PriceList
+                      prices={market.state === "voided" ? market.closingPrices : market.prices}
+                    />
+                  </Card.Content>
+                </Card>
+              </>
+            )}
+          </Swap>
           {market.chain ? <HoldingsCard chain={market.chain} /> : null}
           {market.chain ? <SetsCard chain={market.chain} /> : null}
         </div>

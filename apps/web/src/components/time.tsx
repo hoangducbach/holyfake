@@ -6,6 +6,7 @@ import { labels } from "@/data/labels";
 import { formatClock, formatTimeLeft } from "@/lib/format";
 import { isStale } from "@/lib/market";
 import { useNow } from "@/lib/use-now";
+import { LiveValue } from "./motion";
 
 /**
  * Formats a unix time as hh:mm on the reader's own clock. Until hydration it returns a placeholder
@@ -36,18 +37,23 @@ export function TimeLeftBar({
 }) {
   const now = useNow();
   const elapsed = now === null ? 0 : Math.min(Math.max(now - from, 0), to - from);
+  const valueLabel = now === null ? "--" : formatTimeLeft(to - now);
+  // The last minute counts down visibly: the bar turns warning and each second rolls in.
+  const lastMinute = now !== null && to - now > 0 && to - now <= 60;
   return (
     <ProgressBar
       aria-label={label}
-      color="accent"
+      color={lastMinute ? "warning" : "accent"}
       maxValue={to - from}
       size={size}
       value={to - from - elapsed}
-      valueLabel={now === null ? "--" : formatTimeLeft(to - now)}
+      valueLabel={valueLabel}
       className="w-full"
     >
       <Label className="text-sm text-muted">{label}</Label>
-      <ProgressBar.Output className="text-sm font-medium tabular-nums" />
+      <ProgressBar.Output className="text-sm font-medium tabular-nums">
+        {lastMinute ? <LiveValue text={valueLabel} tone="quiet" value={to - now} /> : valueLabel}
+      </ProgressBar.Output>
       <ProgressBar.Track>
         <ProgressBar.Fill />
       </ProgressBar.Track>

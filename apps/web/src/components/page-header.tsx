@@ -13,7 +13,7 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold">{title}</h1>
-      {subtitle ? <p className="text-muted">{subtitle}</p> : null}
+      {subtitle ? <p className="text-muted [.light_&]:text-foreground">{subtitle}</p> : null}
       {children}
     </div>
   );

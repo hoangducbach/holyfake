@@ -1,45 +1,61 @@
 "use client";
 
 import { Button, buttonVariants } from "@heroui/react";
-import { Share2 } from "lucide-react";
+import { Download, Share2 } from "lucide-react";
 import { useState } from "react";
 import { labels } from "@/data/labels";
 import type { Market } from "@/data/types";
 import { formatUsdcExact } from "@/lib/amounts";
-import { formatKLevel, formatPercent } from "@/lib/format";
-import { shareCardQuery } from "@/lib/share-card";
+import { formatDuration, formatKLevel, formatPercent } from "@/lib/format";
+import {
+  closingOdds,
+  displaySymbol,
+  finalOutcome,
+  shareDraft,
+  shareImagePath,
+  shareMarketPath,
+  siteOrigin,
+  xIntentUrl,
+} from "@/lib/share-card";
 import { ResponsiveDialog } from "./responsive-dialog";
 
-/** Opens a preview of the share card for a won Fake pump position, with a "Share on X" link. */
+/**
+ * Opens a preview of the share card for a market the person won, with "Save image" and
+ * "Share on X". `amount` is what the claim pays or paid, micro-USDC; null leaves it off the card.
+ * Draws nothing until the market's result is final, because the image only exists for a final one.
+ */
 export function ShareButton({
   market,
   amount,
   fullWidth = false,
 }: {
   market: Market;
-  /** What the win pays, micro-USDC. */
-  amount: bigint;
+  amount: bigint | null;
   fullWidth?: boolean;
 }) {
   const [isOpen, setOpen] = useState(false);
-  const symbol = market.token.symbol;
-  const kLevel = formatKLevel(market.kBps);
-  // The market's own odds for Fake pump when it closed.
-  const odds = formatPercent(market.prices.fake);
-  const won = formatUsdcExact(amount);
-  const query = shareCardQuery({
-    symbol,
-    kBps: market.kBps,
-    durationSec: market.durationSec,
-    odds: Number(market.prices.fake),
-    won: amount,
-  });
+  const outcome = finalOutcome(market, Math.floor(Date.now() / 1000));
+  if (outcome === null) return null;
 
-  const intent = () => {
-    const url = `${window.location.origin}/markets/${market.id}`;
-    const params = new URLSearchParams({ text: labels.share.postText(symbol, kLevel, odds), url });
-    return `https://x.com/intent/tweet?${params.toString()}`;
-  };
+  const symbol = displaySymbol(market.token.symbol, market.token.address);
+  const target = labels.market.target(
+    formatKLevel(market.kBps),
+    formatDuration(market.durationSec),
+  );
+  const odds = closingOdds(market, outcome);
+  const imagePath = shareImagePath(market.id, amount);
+
+  const intent = () =>
+    xIntentUrl(
+      shareDraft({
+        outcome,
+        symbol,
+        kBps: market.kBps,
+        durationSec: market.durationSec,
+        odds,
+      }),
+      `${siteOrigin(process.env.NEXT_PUBLIC_SITE_URL)}${shareMarketPath(market.id, amount)}`,
+    );
 
   return (
     <>
@@ -53,6 +69,14 @@ export function ShareButton({
             <Button size="lg" slot="close" variant="tertiary">
               {labels.share.close}
             </Button>
+            <a
+              className={buttonVariants({ variant: "secondary", size: "lg" })}
+              download={`holyfake-${symbol}.png`}
+              href={imagePath}
+            >
+              <Download aria-hidden className="size-4" />
+              {labels.share.saveImage}
+            </a>
             <a
               className={buttonVariants({ variant: "primary", size: "lg" })}
               href={isOpen ? intent() : undefined}
@@ -69,10 +93,16 @@ export function ShareButton({
       >
         {/* biome-ignore lint/performance/noImgElement: a generated next/og image; next/image adds nothing here */}
         <img
-          alt={labels.share.imageAlt(symbol, kLevel, odds, won)}
+          alt={labels.share.imageAlt(
+            labels.outcome.name(outcome),
+            symbol,
+            target,
+            odds === null ? null : formatPercent(odds),
+            amount === null ? null : formatUsdcExact(amount),
+          )}
           className="aspect-1200/630 w-full"
           height={630}
-          src={`/markets/${market.id}/share-card?${query}`}
+          src={imagePath}
           width={1200}
         />
       </ResponsiveDialog>

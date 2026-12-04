@@ -141,9 +141,17 @@ export const labels = {
     subtitle: "Bet on whether a pump holds or dumps.",
     open: "Open now",
     closed: "Recently closed",
-    emptyTitle: "No markets match",
-    emptyBody: "Try another target or length.",
-    showAll: "Show all markets",
+    emptyTitle: "No markets match these filters",
+    emptyBody: (open: number) =>
+      open === 1
+        ? "1 market is open with another target or length. Clear the filters to see it."
+        : `${open} markets are open with other targets or lengths. Clear the filters to see them.`,
+    emptyBodyNoneOpen: "Clear the filters to see every market.",
+    noneOpenFiltered: "No open market has this target and length right now.",
+    noneTitle: "No markets yet",
+    noneBody: "Markets show up here as soon as they open.",
+    clearFilters: "Clear filters",
+    showMore: (n: number) => `Show ${n} more`,
     loading: "Loading markets",
   },
 
@@ -351,16 +359,39 @@ export const labels = {
   share: {
     open: "Share",
     title: "Share your call",
-    heading: "I called the fake pump",
+    /** The card's headline, one per winning result. */
+    heading: {
+      fake: "I called the fake pump",
+      hold: "I called the real pump",
+      miss: "I said it would never get there",
+    },
     cardSubtitle: (symbol: string, target: string) => `${symbol} · ${target}`,
-    imageAlt: (symbol: string, kLevel: string, odds: string, amount: string) =>
-      `Share card: ${symbol} ${kLevel} was a fake pump. The market gave it ${odds}. Won ${amount}.`,
+    /** The odds and the amount are left out when they are not known. */
+    imageAlt: (
+      outcome: string,
+      symbol: string,
+      target: string,
+      odds: string | null,
+      amount: string | null,
+    ) =>
+      `Share card: ${symbol}, ${target}. Result: ${outcome}.${odds ? ` The market gave it ${odds}.` : ""}${amount ? ` Won ${amount}.` : ""}`,
     odds: "The market gave it",
     won: "Won",
     shareOnX: "Share on X",
+    saveImage: "Save image",
     close: "Close",
-    postText: (symbol: string, kLevel: string, odds: string) =>
-      `I called the fake pump on ${symbol} (${kLevel}). The market gave it ${odds}. #Holyfake`,
+    /** The draft post. `tag` is the symbol, as a $cashtag when it can be one. */
+    postText: {
+      fake: (tag: string, target: string) => `I called the fake pump on ${tag} (${target}).`,
+      hold: (tag: string, target: string) => `I called the real pump on ${tag} (${target}).`,
+      miss: (tag: string, target: string) => `${tag} never got to ${target}. I called it.`,
+    },
+    postOdds: (odds: string) => `The market gave it ${odds}.`,
+    postTag: "#Holyfake",
+    /** The market link's title and description when it is shared. */
+    metaTitle: (symbol: string, target: string, outcome: string) =>
+      `${symbol}, ${target}. Result: ${outcome}`,
+    metaDescription: "Does the pump hold, or is it fake? Make your call.",
   },
 
   errors: {

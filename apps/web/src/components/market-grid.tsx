@@ -1,17 +1,49 @@
+"use client";
+
 import { Card, Skeleton } from "@heroui/react";
-import type { ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { labels } from "@/data/labels";
 import type { Market } from "@/data/types";
+import { enter, exit, OFFSET, spring, staggerDelay } from "@/lib/motion";
 import { MarketCard } from "./market-card";
 
-export function MarketGrid({ markets }: { markets: Market[] }) {
+/**
+ * Cards fade up in a short, capped stagger when the list first arrives (`animateEntry`, false when
+ * it was already loaded). Later arrivals (a filter, a refresh, "Show more") come in without the
+ * stagger, leavers fade out of the flow, and the cards that stay glide to their new places.
+ */
+export function MarketGrid({
+  markets,
+  animateEntry,
+}: {
+  markets: Market[];
+  animateEntry: boolean;
+}) {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
   return (
-    <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {markets.map((m) => (
-        <li key={m.id}>
-          <MarketCard market={m} />
-        </li>
-      ))}
+    <ul className="relative grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <AnimatePresence initial={animateEntry} mode="popLayout">
+        {markets.map((m, i) => (
+          <motion.li
+            key={m.id}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, transition: exit }}
+            initial={{ opacity: 0, y: OFFSET * 2 }}
+            layout="position"
+            transition={{
+              ...enter,
+              delay: mounted.current ? 0 : staggerDelay(i),
+              layout: spring.settle,
+            }}
+          >
+            <MarketCard market={m} />
+          </motion.li>
+        ))}
+      </AnimatePresence>
     </ul>
   );
 }
@@ -29,7 +61,7 @@ export function MarketSection({
     <section className="flex flex-col gap-4">
       <h2 className="flex items-baseline gap-2 text-lg font-medium">
         {title}
-        <span className="text-sm text-muted tabular-nums">{count}</span>
+        <span className="text-sm text-muted tabular-nums [.light_&]:text-foreground">{count}</span>
       </h2>
       {children}
     </section>

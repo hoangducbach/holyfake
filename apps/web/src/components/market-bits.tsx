@@ -1,8 +1,12 @@
+"use client";
+
 import { Avatar, Chip } from "@heroui/react";
 import { CircleAlert, CircleCheck, CircleDot, Hourglass, Target, Undo2, Zap } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { labels } from "@/data/labels";
 import type { Market, MarketState, Token } from "@/data/types";
 import { targetParts } from "@/lib/market";
+import { duration, ease, exit, spring } from "@/lib/motion";
 
 export function TokenAvatar({ token, size = "md" }: { token: Token; size?: "sm" | "md" | "lg" }) {
   return (
@@ -40,16 +44,41 @@ export function StateChip({ state, size = "md" }: { state: MarketState; size?: "
   return (
     <Chip color={color} size={size} variant="soft">
       <Icon aria-hidden className="size-4" />
-      <Chip.Label>{labels.state[state]}</Chip.Label>
+      <Chip.Label className="[.light_&]:text-foreground">{labels.state[state]}</Chip.Label>
     </Chip>
   );
 }
 
-export function TouchedChip({ size = "md" }: { size?: "sm" | "md" }) {
+/**
+ * "Touched", once the price has reached the target. The one live moment that earns emphasis: when it
+ * happens while the page is open, the chip pops in and a ring spreads from it once. A market that
+ * was already touched when the page loaded shows it still.
+ */
+export function TouchedChip({ touched, size = "md" }: { touched: boolean; size?: "sm" | "md" }) {
   return (
-    <Chip color="warning" size={size} variant="soft">
-      <Zap aria-hidden className="size-4" />
-      <Chip.Label>{labels.market.touched}</Chip.Label>
-    </Chip>
+    <AnimatePresence initial={false}>
+      {touched ? (
+        <motion.span
+          key="touched"
+          animate={{ opacity: 1, scale: 1 }}
+          className="relative inline-flex"
+          exit={{ opacity: 0, transition: exit }}
+          initial={{ opacity: 0, scale: 0.6 }}
+          transition={spring.pop}
+        >
+          <motion.span
+            aria-hidden
+            animate={{ opacity: 0, scale: 1.6 }}
+            className="pointer-events-none absolute inset-0 rounded-full border-2 border-warning"
+            initial={{ opacity: 0.9, scale: 1 }}
+            transition={{ duration: duration.hero, ease: ease.out }}
+          />
+          <Chip color="warning" size={size} variant="soft">
+            <Zap aria-hidden className="size-4" />
+            <Chip.Label>{labels.market.touched}</Chip.Label>
+          </Chip>
+        </motion.span>
+      ) : null}
+    </AnimatePresence>
   );
 }

@@ -23,7 +23,7 @@ function FilterGroup<T extends string>({
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm text-muted" id={id}>
+      <span className="text-sm text-muted [.light_&]:text-foreground" id={id}>
         {label}
       </span>
       <ToggleButtonGroup

@@ -16,11 +16,13 @@ import { useMemo, useState } from "react";
 import { labels } from "@/data/labels";
 import type { MarketChain, Outcome } from "@/data/types";
 import { formatTokens, formatUsdcExact, toMicroAmount } from "@/lib/amounts";
+import type { MarketRead } from "@/lib/chain";
 import { useMarketRead } from "@/lib/chain-queries";
 import { outcomeOrder } from "@/lib/market";
 import { DEFAULT_SLIPPAGE_BPS, outcomeIndex, planSell } from "@/lib/trade";
 import type { FailureKind } from "@/lib/tx-errors";
 import { useNow } from "@/lib/use-now";
+import { Arrive, LiveValue } from "./motion";
 import { OutcomeIcon } from "./outcome";
 import { ResponsiveDialog } from "./responsive-dialog";
 import { TxFailureAlert } from "./wallet/tx-failure-alert";
@@ -38,11 +40,38 @@ export function HoldingsCard({ chain }: { chain: MarketChain }) {
   const [selling, setSelling] = useState<Outcome | null>(null);
   const now = useNow();
   const data = read.data;
-  if (!account || !data || data.account.state.kind !== "open") return null;
-  const { balances } = data;
-  if (balances.every((b) => b === 0n)) return null;
-  const trading = now !== null && now < data.account.closeTs;
+  const show = Boolean(
+    account && data?.account.state.kind === "open" && data.balances.some((b) => b > 0n),
+  );
+  // The card arrives when the first trade lands and leaves when the last token is sold.
+  return (
+    <Arrive show={show}>
+      {show && data ? (
+        <HoldingsList
+          balances={data.balances}
+          chain={chain}
+          selling={selling}
+          trading={now !== null && now < data.account.closeTs}
+          onSell={setSelling}
+        />
+      ) : null}
+    </Arrive>
+  );
+}
 
+function HoldingsList({
+  chain,
+  balances,
+  trading,
+  selling,
+  onSell,
+}: {
+  chain: MarketChain;
+  balances: MarketRead["balances"];
+  trading: boolean;
+  selling: Outcome | null;
+  onSell: (o: Outcome | null) => void;
+}) {
   return (
     <Card>
       <Card.Header>
@@ -61,9 +90,11 @@ export function HoldingsCard({ chain }: { chain: MarketChain }) {
                     <OutcomeIcon className="size-5" pick={o} />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span>{labels.outcome.name(o)}</span>
-                      <span className="font-semibold tabular-nums">
-                        {labels.holding.tokens(formatTokens(held))}
-                      </span>
+                      <LiveValue
+                        className="self-start font-semibold tabular-nums"
+                        text={labels.holding.tokens(formatTokens(held))}
+                        value={Number(held)}
+                      />
                       <span className="text-sm text-muted tabular-nums">
                         {labels.holding.paysIfRight(formatUsdcExact(held))}
                       </span>
@@ -74,7 +105,7 @@ export function HoldingsCard({ chain }: { chain: MarketChain }) {
                         className="shrink-0"
                         size="lg"
                         variant="tertiary"
-                        onPress={() => setSelling(o)}
+                        onPress={() => onSell(o)}
                       >
                         {labels.holding.sell}
                       </Button>
@@ -91,7 +122,7 @@ export function HoldingsCard({ chain }: { chain: MarketChain }) {
           chain={chain}
           held={balances[outcomeIndex[selling]]}
           outcome={selling}
-          onClose={() => setSelling(null)}
+          onClose={() => onSell(null)}
         />
       ) : null}
     </Card>

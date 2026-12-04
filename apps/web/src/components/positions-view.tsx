@@ -10,6 +10,7 @@ import { outcomeOrder } from "@/lib/market";
 import { positionGroup, positionStatus, summarize } from "@/lib/positions";
 import { outcomeIndex } from "@/lib/trade";
 import { useNow } from "@/lib/use-now";
+import { LiveValue } from "./motion";
 import { PositionCards, type PositionRow, PositionsTable } from "./positions-list";
 import { useWallet } from "./wallet/wallet-provider";
 
@@ -29,11 +30,13 @@ function Stat({
   return (
     <Card variant={loud ? "default" : "secondary"}>
       <Card.Content className="gap-1">
-        <span className="text-sm text-muted">{label}</span>
-        <span className={`font-semibold tabular-nums ${loud ? "text-4xl" : "text-2xl"}`}>
-          {value}
-        </span>
-        <span className="text-sm text-muted">{sub}</span>
+        <span className="text-sm text-muted [.light_&]:text-foreground">{label}</span>
+        <LiveValue
+          className={`self-start font-semibold tabular-nums ${loud ? "text-4xl" : "text-2xl"}`}
+          text={value}
+          tone="quiet"
+        />
+        <span className="text-sm text-muted [.light_&]:text-foreground">{sub}</span>
       </Card.Content>
     </Card>
   );

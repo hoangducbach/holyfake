@@ -4,12 +4,16 @@ import { Button, Separator, toast } from "@heroui/react";
 import { finalizeInstruction, redeemInstructions } from "@holyfake/client";
 import { address } from "@solana/kit";
 import { HandCoins } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { labels } from "@/data/labels";
 import type { Market, MarketChain, Outcome } from "@/data/types";
 import { formatUsdcExact } from "@/lib/amounts";
 import { useMarketRead } from "@/lib/chain-queries";
 import { outcomeOrder } from "@/lib/market";
+import { exit } from "@/lib/motion";
 import { type PositionStatus, positionStatus } from "@/lib/positions";
+import { shareOfPosition } from "@/lib/share-card";
 import { outcomeIndex } from "@/lib/trade";
 import { useNow } from "@/lib/use-now";
 import { ShareButton } from "./share-button";
@@ -49,6 +53,7 @@ export function useClaim() {
       const text = failureText(result.kind, false);
       toast.danger(text.title, { description: text.body });
     }
+    return result.ok;
   };
   return { claim, pending: tx.pending, ready: tx.ready };
 }
@@ -59,12 +64,15 @@ export function ClaimButton({
   shares,
   status,
   fullWidth = false,
+  onClaimed,
 }: {
   chain: MarketChain;
   outcome: Outcome;
   shares: bigint;
   status: Claimable;
   fullWidth?: boolean;
+  /** Called once the claim went through. */
+  onClaimed?: () => void;
 }) {
   const { claim, pending, ready } = useClaim();
   const amount = formatUsdcExact(status.amount);
@@ -75,7 +83,9 @@ export function ClaimButton({
       isPending={pending}
       size="lg"
       variant="primary"
-      onPress={() => claim(chain, outcome, shares, status)}
+      onPress={async () => {
+        if (await claim(chain, outcome, shares, status)) onClaimed?.();
+      }}
     >
       <HandCoins aria-hidden className="size-5" />
       {status.refund ? labels.result.claimRefund(amount) : labels.result.claimAmount(amount)}
@@ -88,6 +98,8 @@ export function ClaimArea({ market, chain }: { market: Market; chain: MarketChai
   const read = useMarketRead(chain);
   const now = useNow();
   const clock = useClock();
+  // What each winning outcome paid, kept here because the claimed balance is gone after the refresh.
+  const [won, setWon] = useState<Partial<Record<Outcome, bigint>>>({});
   if (!read.data || now === null) return null;
   const { account, balances } = read.data;
 
@@ -97,68 +109,87 @@ export function ClaimArea({ market, chain }: { market: Market; chain: MarketChai
       return { outcome, shares, status: positionStatus(account, outcome, shares, now) };
     })
     .filter((h) => h.shares > 0n);
-  if (held.length === 0) return null;
+  const claimedWins = outcomeOrder.filter(
+    (outcome) => won[outcome] !== undefined && !held.some((h) => h.outcome === outcome),
+  );
+  if (held.length === 0 && claimedWins.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-3">
       <Separator />
-      {held.map(({ outcome, shares, status }, i) => {
-        switch (status.kind) {
-          case "claimable":
-            return (
-              <div key={outcome} className="flex flex-col gap-3">
-                <p>
-                  {status.refund
-                    ? labels.result.refund(formatUsdcExact(status.amount))
-                    : labels.result.youWon(formatUsdcExact(status.amount))}
+      {claimedWins.map((outcome) => (
+        <ShareButton key={outcome} amount={won[outcome] ?? null} fullWidth market={market} />
+      ))}
+      {/* A claimed block fades out (faster than anything arrives) as the refreshed balance lands. */}
+      <AnimatePresence initial={false}>
+        {held.map(({ outcome, shares, status }, i) => {
+          switch (status.kind) {
+            case "claimable":
+              return (
+                <motion.div
+                  key={outcome}
+                  className="flex flex-col gap-3"
+                  exit={{ opacity: 0, transition: exit }}
+                >
+                  <p>
+                    {status.refund
+                      ? labels.result.refund(formatUsdcExact(status.amount))
+                      : labels.result.youWon(formatUsdcExact(status.amount))}
+                  </p>
+                  <ClaimButton
+                    chain={chain}
+                    fullWidth
+                    outcome={outcome}
+                    shares={shares}
+                    status={status}
+                    onClaimed={() => {
+                      if (shareOfPosition(status))
+                        setWon((w) => ({ ...w, [outcome]: status.amount }));
+                    }}
+                  />
+                  {shareOfPosition(status) ? (
+                    <ShareButton amount={status.amount} fullWidth market={market} />
+                  ) : null}
+                </motion.div>
+              );
+            case "challenge":
+              return status.winning ? (
+                <div key={outcome} className="flex flex-col gap-3">
+                  <Button fullWidth isDisabled size="lg" variant="primary">
+                    <HandCoins aria-hidden className="size-5" />
+                    {labels.result.claim}
+                  </Button>
+                  <p className="text-sm">
+                    {labels.result.claimsOpenAt(clock(status.claimsOpenTs))}
+                  </p>
+                </div>
+              ) : (
+                <p key={outcome} className="text-muted">
+                  {labels.result.youLost(labels.outcome.name(outcome))}
                 </p>
-                <ClaimButton
-                  chain={chain}
-                  fullWidth
-                  outcome={outcome}
-                  shares={shares}
-                  status={status}
-                />
-                {!status.refund && outcome === "fake" ? (
-                  <ShareButton amount={status.amount} fullWidth market={market} />
-                ) : null}
-              </div>
-            );
-          case "challenge":
-            return status.winning ? (
-              <div key={outcome} className="flex flex-col gap-3">
-                <Button fullWidth isDisabled size="lg" variant="primary">
-                  <HandCoins aria-hidden className="size-5" />
-                  {labels.result.claim}
-                </Button>
-                <p className="text-sm">{labels.result.claimsOpenAt(clock(status.claimsOpenTs))}</p>
-              </div>
-            ) : (
-              <p key={outcome} className="text-muted">
-                {labels.result.youLost(labels.outcome.name(outcome))}
-              </p>
-            );
-          case "review":
-            // One notice for the market, not one per outcome held.
-            return i > 0 ? null : (
-              <div key={outcome} className="flex flex-col gap-3">
-                <Button fullWidth isDisabled size="lg" variant="primary">
-                  <HandCoins aria-hidden className="size-5" />
-                  {labels.result.claim}
-                </Button>
-                <p className="text-sm">{labels.result.claimsPaused}</p>
-              </div>
-            );
-          case "lost":
-            return (
-              <p key={outcome} className="text-muted">
-                {labels.result.youLost(labels.outcome.name(outcome))}
-              </p>
-            );
-          default:
-            return null;
-        }
-      })}
+              );
+            case "review":
+              // One notice for the market, not one per outcome held.
+              return i > 0 ? null : (
+                <div key={outcome} className="flex flex-col gap-3">
+                  <Button fullWidth isDisabled size="lg" variant="primary">
+                    <HandCoins aria-hidden className="size-5" />
+                    {labels.result.claim}
+                  </Button>
+                  <p className="text-sm">{labels.result.claimsPaused}</p>
+                </div>
+              );
+            case "lost":
+              return (
+                <p key={outcome} className="text-muted">
+                  {labels.result.youLost(labels.outcome.name(outcome))}
+                </p>
+              );
+            default:
+              return null;
+          }
+        })}
+      </AnimatePresence>
     </div>
   );
 }

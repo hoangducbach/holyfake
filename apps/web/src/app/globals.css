@@ -77,3 +77,17 @@
   --warning: oklch(82.03% 0.1415 62.66);
   --warning-foreground: oklch(21.03% 0.0059 62.66);
 }
+
+/* Motion (lib/motion.ts): the theme switch cross-fades the page over duration.base. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.24s;
+}
+
+/* Light theme only: secondary buttons, selected toggles and table headings measure 4.0–4.3:1 there,
+   under the 4.5:1 target (MASTER.md 6). The theme block above stays as given; only these labels
+   change colour. Our own small muted text does the same per element: `[.light_&]:text-foreground`. */
+:is(.light, [data-theme="light"])
+  :is(.button--secondary, .toggle-button[data-selected="true"], .table__column) {
+  color: var(--foreground);
+}

@@ -9,6 +9,7 @@ import { formatTokens, formatUsdcExact } from "@/lib/amounts";
 import { formatTimeLeft } from "@/lib/format";
 import { targetParts } from "@/lib/market";
 import type { PositionStatus } from "@/lib/positions";
+import { shareOfPosition } from "@/lib/share-card";
 import { useNow } from "@/lib/use-now";
 import { ClaimButton } from "./claim";
 import { TokenAvatar } from "./market-bits";
@@ -34,7 +35,7 @@ function StatusChip({ status }: { status: PositionStatus }) {
       return (
         <Chip color="accent" variant="soft">
           <CircleCheck aria-hidden className="size-4" />
-          <Chip.Label>
+          <Chip.Label className="[.light_&]:text-foreground">
             {status.refund ? labels.positions.statusRefund : labels.positions.statusClaimable}
           </Chip.Label>
         </Chip>
@@ -95,7 +96,7 @@ function Action({ row, fullWidth = false }: { row: PositionRow; fullWidth?: bool
           shares={shares}
           status={status}
         />
-        {!status.refund && outcome === "fake" ? (
+        {shareOfPosition(status) ? (
           <ShareButton amount={status.amount} fullWidth={fullWidth} market={market} />
         ) : null}
       </div>

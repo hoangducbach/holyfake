@@ -39,6 +39,7 @@ import {
 } from "@/lib/trade";
 import type { FailureKind } from "@/lib/tx-errors";
 import { InfoTip } from "./info-tip";
+import { Arrive, LiveValue, type Tone } from "./motion";
 import { OutcomeIcon } from "./outcome";
 import { ResponsiveDialog } from "./responsive-dialog";
 import { TxFailureAlert } from "./wallet/tx-failure-alert";
@@ -73,9 +74,11 @@ function PriceRows({ prices, onBuy }: { prices: OutcomePrices; onBuy?: (p: Pick)
               <span className="truncate">{labels.outcome.name(p)}</span>
               <InfoTip label={labels.outcome.about(p)}>{labels.outcome.pays(p)}</InfoTip>
             </div>
-            <span className="text-lg font-semibold tabular-nums">
-              {formatCents(pickPrice(prices, p))}
-            </span>
+            <LiveValue
+              className="text-lg font-semibold tabular-nums"
+              text={formatCents(pickPrice(prices, p))}
+              value={pickPrice(prices, p)}
+            />
             {onBuy ? (
               <Button
                 aria-label={labels.outcome.buy(p)}
@@ -120,18 +123,26 @@ function SummaryRow({
   label,
   value,
   sub,
+  tone = "quiet",
 }: {
   label: React.ReactNode;
   value: string;
   sub: string[];
+  tone?: Tone;
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <dt className="flex items-center gap-2 text-sm text-muted">{label}</dt>
+      <dt className="flex items-center gap-2 text-sm text-muted [.light_&]:text-foreground">
+        {label}
+      </dt>
       <dd className="flex flex-col">
-        <span className="text-2xl font-semibold tabular-nums">{value}</span>
+        <LiveValue
+          className="self-start text-2xl font-semibold tabular-nums"
+          text={value}
+          tone={tone}
+        />
         {sub.map((line) => (
-          <span key={line} className="text-sm text-muted">
+          <span key={line} className="text-sm text-muted [.light_&]:text-foreground">
             {line}
           </span>
         ))}
@@ -359,20 +370,22 @@ function BuyFlow({ prices, chain }: { prices: OutcomePrices; chain: MarketChain 
             <Description>{labels.buy.slippageHelp}</Description>
           </div>
 
-          {moved ? (
-            <Alert status="warning">
-              <Alert.Indicator />
-              <Alert.Content>
-                <Alert.Title>{labels.buy.priceMovedTitle}</Alert.Title>
-                <Alert.Description>
-                  {labels.buy.priceMovedBody(
-                    formatUsdcExact(moved.newCost),
-                    formatUsdcExact(moved.limit),
-                  )}
-                </Alert.Description>
-              </Alert.Content>
-            </Alert>
-          ) : null}
+          <Arrive show={moved !== null}>
+            {moved ? (
+              <Alert status="warning">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>{labels.buy.priceMovedTitle}</Alert.Title>
+                  <Alert.Description>
+                    {labels.buy.priceMovedBody(
+                      formatUsdcExact(moved.newCost),
+                      formatUsdcExact(moved.limit),
+                    )}
+                  </Alert.Description>
+                </Alert.Content>
+              </Alert>
+            ) : null}
+          </Arrive>
           {failure ? <TxFailureAlert kind={failure} spendsUsdc /> : null}
           {!snapshot && marketRead.isError ? <TxFailureAlert kind="network" spendsUsdc /> : null}
 
@@ -396,6 +409,8 @@ function BuyFlow({ prices, chain }: { prices: OutcomePrices; chain: MarketChain 
                 <Separator />
                 <SummaryRow
                   label={labels.buy.youPay}
+                  // After a re-quote (AC19) the new cost is the number to read: tint it warning.
+                  tone={moved ? "attention" : "quiet"}
                   sub={
                     plan
                       ? [

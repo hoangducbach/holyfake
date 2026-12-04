@@ -4,6 +4,7 @@ import { Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { type ReactNode, useEffect, useState } from "react";
+import { MotionProvider } from "@/components/motion";
 import { WalletProvider } from "@/components/wallet/wallet-provider";
 import { isRateLimited } from "@/lib/rpc-backoff";
 
@@ -37,7 +38,9 @@ export function Providers({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <QueryClientProvider client={queryClient}>
-        <WalletProvider>{children}</WalletProvider>
+        <MotionProvider>
+          <WalletProvider>{children}</WalletProvider>
+        </MotionProvider>
         <Toast.Provider placement="bottom end" />
       </QueryClientProvider>
     </ThemeProvider>

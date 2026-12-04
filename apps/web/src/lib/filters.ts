@@ -14,6 +14,22 @@ export function parseDurationFilter(value: string | string[] | undefined): Durat
   return durationOptions.find((o) => o === value) ?? "all";
 }
 
+export const isFiltered = (k: KFilter, duration: DurationFilter) =>
+  k !== "all" || duration !== "all";
+
+/** How many ended markets the home page shows at first, and how many more each "Show more" adds. */
+export const CLOSED_PAGE = 12;
+
+/** The most recently closed markets first, `pages` pages of them, and how many are left out. */
+export function recentPage<T extends { closeTs: number }>(
+  markets: readonly T[],
+  pages: number,
+): { shown: T[]; more: number } {
+  const sorted = [...markets].sort((a, b) => b.closeTs - a.closeTs);
+  const shown = sorted.slice(0, Math.max(pages, 1) * CLOSED_PAGE);
+  return { shown, more: sorted.length - shown.length };
+}
+
 export function matchesFilters(market: Market, k: KFilter, duration: DurationFilter): boolean {
   return (
     (k === "all" || market.kBps === Number(k)) &&

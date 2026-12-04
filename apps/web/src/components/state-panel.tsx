@@ -1,68 +1,112 @@
 "use client";
 
 import { Alert, Card } from "@heroui/react";
+import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { labels } from "@/data/labels";
-import type { Market } from "@/data/types";
+import type { Market, Pick } from "@/data/types";
 import { formatTokenPrice } from "@/lib/format";
+import { duration, ease, spring } from "@/lib/motion";
 import { useNow } from "@/lib/use-now";
 import { StateChip, TouchedChip } from "./market-bits";
+import { LiveValue, Swap } from "./motion";
 import { OutcomeChip } from "./outcome";
 import { StaleNote, TimeLeftBar, useClock } from "./time";
 
-function Stat({ label, value, extra }: { label: string; value: string; extra?: ReactNode }) {
+function Stat({ label, value, extra }: { label: string; value: ReactNode; extra?: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="flex flex-wrap items-center gap-2">
-        <span className="text-xl font-semibold tabular-nums">{value}</span>
+        <span className="text-lg font-semibold tabular-nums sm:text-xl">{value}</span>
         {extra}
       </dd>
     </div>
   );
 }
 
-/** The top of a market page. One panel, whose content follows the market's lifecycle. */
-export function StatePanel({ market }: { market: Market }) {
+/**
+ * The result arriving: the outcome pops in (`Outcome`), then the lines under it follow (`Settles`).
+ * Both sit inside a Swap, so a page that loads already settled shows them still.
+ */
+function Outcome({ pick }: { pick: Pick }) {
+  return (
+    <motion.span
+      animate={{ opacity: 1, scale: 1 }}
+      className="inline-flex"
+      initial={{ opacity: 0, scale: 0.8 }}
+      transition={spring.pop}
+    >
+      <OutcomeChip pick={pick} size="lg" />
+    </motion.span>
+  );
+}
+
+function Settles({ children }: { children: ReactNode }) {
+  return (
+    <motion.div
+      animate={{ opacity: 1 }}
+      className="flex flex-col gap-4"
+      initial={{ opacity: 0 }}
+      transition={{ delay: duration.fast, duration: duration.slow, ease: ease.out }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function Panel({ market }: { market: Market }) {
   const clock = useClock();
   const now = useNow();
 
   switch (market.state) {
     case "open": {
       const closed = now !== null && now >= market.closeTs;
+      const touched = market.touchedAt !== null;
       return (
         <Card>
-          <Card.Content className="gap-6">
+          <Card.Content className="gap-4 sm:gap-6">
             <div className="flex flex-wrap items-center gap-2">
               {/* One live region: it changes only when the state does, never on each tick. */}
               <span className="flex flex-wrap items-center gap-2" role="status">
                 <StateChip state="open" />
-                {market.touchedAt !== null ? <TouchedChip /> : null}
+                <TouchedChip touched={touched} />
               </span>
-              <span className="text-sm text-muted">
-                {market.touchedAt !== null
-                  ? labels.market.touchedAt(clock(market.touchedAt))
-                  : labels.market.notTouched}
-              </span>
-            </div>
-            {closed ? (
-              <p className="text-lg">{labels.statePanel.waitingForResult}</p>
-            ) : (
-              <TimeLeftBar
-                from={market.openTs}
-                label={labels.market.closesIn}
-                size="md"
-                to={market.closeTs}
+              <LiveValue
+                className="text-sm text-muted"
+                text={
+                  market.touchedAt !== null
+                    ? labels.market.touchedAt(clock(market.touchedAt))
+                    : labels.market.notTouched
+                }
+                tone="quiet"
               />
-            )}
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            </div>
+            <Swap id={closed ? "waiting" : "trading"}>
+              {closed ? (
+                <p className="text-lg">{labels.statePanel.waitingForResult}</p>
+              ) : (
+                <TimeLeftBar
+                  from={market.openTs}
+                  label={labels.market.closesIn}
+                  size="md"
+                  to={market.closeTs}
+                />
+              )}
+            </Swap>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               <Stat
                 extra={<StaleNote updatedAt={market.priceUpdatedAt} />}
                 label={labels.market.priceNow}
                 value={
-                  market.lastPrice === null
-                    ? labels.market.noPrice
-                    : formatTokenPrice(market.lastPrice)
+                  <LiveValue
+                    text={
+                      market.lastPrice === null
+                        ? labels.market.noPrice
+                        : formatTokenPrice(market.lastPrice)
+                    }
+                    value={market.lastPrice === null ? null : Number(market.lastPrice)}
+                  />
                 }
               />
               <Stat label={labels.market.targetPrice} value={formatTokenPrice(market.k)} />
@@ -90,17 +134,19 @@ export function StatePanel({ market }: { market: Market }) {
           <Card.Content className="gap-4">
             <div className="flex flex-wrap items-center gap-2" role="status">
               <StateChip state="proposed" />
-              <OutcomeChip pick={market.settlement.outcome} size="lg" />
+              <Outcome pick={market.settlement.outcome} />
             </div>
-            <p className="text-lg">
-              {labels.statePanel.proposedBody(clock(market.settlement.claimsOpenTs))}
-            </p>
-            <TimeLeftBar
-              from={market.settlement.proposedAt}
-              label={labels.statePanel.claimsOpenIn}
-              size="md"
-              to={market.settlement.claimsOpenTs}
-            />
+            <Settles>
+              <p className="text-lg">
+                {labels.statePanel.proposedBody(clock(market.settlement.claimsOpenTs))}
+              </p>
+              <TimeLeftBar
+                from={market.settlement.proposedAt}
+                label={labels.statePanel.claimsOpenIn}
+                size="md"
+                to={market.settlement.claimsOpenTs}
+              />
+            </Settles>
           </Card.Content>
         </Card>
       );
@@ -110,9 +156,11 @@ export function StatePanel({ market }: { market: Market }) {
           <Card.Content className="gap-4">
             <div className="flex flex-wrap items-center gap-2" role="status">
               <StateChip state="finalized" />
-              <OutcomeChip pick={market.settlement.outcome} size="lg" />
+              <Outcome pick={market.settlement.outcome} />
             </div>
-            <p className="text-lg">{labels.statePanel.finalBody}</p>
+            <Settles>
+              <p className="text-lg">{labels.statePanel.finalBody}</p>
+            </Settles>
           </Card.Content>
         </Card>
       );
@@ -137,4 +185,16 @@ export function StatePanel({ market }: { market: Market }) {
         </Alert>
       );
   }
+}
+
+/**
+ * The top of a market page. One panel, whose content follows the market's lifecycle; when the
+ * state changes while the page is open, the old panel steps aside and the new one arrives.
+ */
+export function StatePanel({ market }: { market: Market }) {
+  return (
+    <Swap id={market.state}>
+      <Panel market={market} />
+    </Swap>
+  );
 }

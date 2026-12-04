@@ -5,6 +5,7 @@ import type { Market, OutcomePrices } from "@/data/types";
 import { formatCents, formatPercent } from "@/lib/format";
 import { pickOrder, pickPrice, resultOutcome, targetParts } from "@/lib/market";
 import { StateChip, TargetChip, TokenAvatar, TouchedChip } from "./market-bits";
+import { LiveValue } from "./motion";
 import { OutcomeChip, OutcomeIcon } from "./outcome";
 import { StaleNote, TimeLeftBar } from "./time";
 
@@ -18,7 +19,10 @@ export function PriceList({ prices }: { prices: OutcomePrices }) {
             {labels.outcome.name(pick)}
           </dt>
           <dd className="text-lg font-semibold tabular-nums">
-            {formatCents(pickPrice(prices, pick))}
+            <LiveValue
+              text={formatCents(pickPrice(prices, pick))}
+              value={pickPrice(prices, pick)}
+            />
           </dd>
         </div>
       ))}
@@ -29,9 +33,13 @@ export function PriceList({ prices }: { prices: OutcomePrices }) {
 export function DumpChance({ market, size = "md" }: { market: Market; size?: "md" | "lg" }) {
   return (
     <p className="flex flex-col">
-      <span className={`font-semibold tabular-nums ${size === "lg" ? "text-5xl" : "text-4xl"}`}>
-        {market.dumpChance === null ? "—" : formatPercent(market.dumpChance)}
-      </span>
+      {/* Up is red: a higher dump chance leans towards Fake pump. */}
+      <LiveValue
+        className={`self-start font-semibold tabular-nums ${size === "lg" ? "text-5xl" : "text-4xl"}`}
+        text={market.dumpChance === null ? "—" : formatPercent(market.dumpChance)}
+        tone="inverse"
+        value={market.dumpChance === null ? null : Number(market.dumpChance)}
+      />
       <span className="text-sm text-muted">{labels.market.dumpChanceSuffix}</span>
     </p>
   );
@@ -50,7 +58,9 @@ export function MarketCard({ market }: { market: Market }) {
   const { kLevel, duration } = targetParts(market);
   const open = market.state === "open";
   return (
-    <Card className="relative h-full gap-4 hover:bg-surface-secondary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+    // Hover is pointer-only (Tailwind's hover needs a hovering device). The press scale is the
+    // card's own feedback, since the link inside it is not a HeroUI button.
+    <Card className="relative h-full gap-4 transition-[background-color,scale] duration-150 ease-out hover:bg-surface-secondary active:scale-[0.99] motion-reduce:active:scale-100 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
       <Card.Header className="flex-row items-center gap-3">
         <TokenAvatar token={market.token} />
         <div className="min-w-0 flex-1">
@@ -80,7 +90,7 @@ export function MarketCard({ market }: { market: Market }) {
         ) : null}
         <div className="flex min-h-7 flex-wrap items-center gap-2">
           {open ? null : <StateChip size="sm" state={market.state} />}
-          {market.touchedAt !== null ? <TouchedChip size="sm" /> : null}
+          <TouchedChip size="sm" touched={market.touchedAt !== null} />
           {open ? <StaleNote updatedAt={market.priceUpdatedAt} /> : null}
         </div>
       </Card.Footer>
