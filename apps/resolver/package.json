@@ -1,0 +1,18 @@
+{
+  "name": "@holyfake/resolver",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import tsx src/index.ts",
+    "spike:candles": "node --import tsx src/spikes/candle-density.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@coingecko/coingecko-typescript": "^9.1.0",
+    "@holyfake/config": "workspace:*",
+    "@holyfake/core": "workspace:*",
+    "croner": "^11.0.1",
+    "postgres": "^4.2.0",
+    "tsx": "^4.23.15"
+  }
+}

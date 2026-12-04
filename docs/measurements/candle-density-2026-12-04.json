@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-12-04T10:14:33.000Z",
+  "network": "solana",
+  "window": {
+    "openTs": 1796364840,
+    "closeTs": 1796379240,
+    "minutes": 240
+  },
+  "filters": {
+    "minReserveUsd": 50000,
+    "minVolumeH1Usd": 10000,
+    "minPoolAgeSec": 7200
+  },
+  "trendingPoolsReturned": 20,
+  "apiCalls": 11,
+  "summary": {
+    "poolsMeasured": 10,
+    "poolsWithReviewGap": 0,
+    "reviewGapMinutes": 10
+  },
+  "pools": [
+    {
+      "address": "cb4GFRgEitfu5qtxfRMiqzsaVPwgbD3HEor4cs2jFpn",
+      "name": "QI / SOL",
+      "reserveUsd": 149675.7575,
+      "volumeH1Usd": 45855.4268565954,
+      "candlesFound": 240,
+      "candlesExpected": 240,
+      "longestGapMinutes": 0
+    },
+    {
+      "address": "6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby",
+      "name": "Jesus / SOL",
+      "reserveUsd": 57447.4344,
+      "volumeH1Usd": 205060.037366964,
+      "candlesFound": 240,
+      "candlesExpected": 240,
+      "longestGapMinutes": 0
+    },
+    {
+      "address": "3qCiZdvg6GeU9jr3f57het9FDVuKej4zv5ZeJhmDmpXL",
+      "name": "Pois / SOL",
+      "reserveUsd": 150548.4193,
+      "volumeH1Usd": 636669.370662017,
+      "candlesFound": 240,
+      "candlesExpected": 240,
+      "longestGapMinutes": 0
+    },
+    {
+      "address": "HcnmUwDt3bFLAQSyBbkaw7rN72KGH1pd6UnjxYjGiqjN",
+      "name": "QEPE / SOL",
+      "reserveUsd": 146548.761,
+      "volumeH1Usd": 377031.3431518,
+      "candlesFound": 240,
+      "candlesExpected": 240,
+      "longestGapMinutes": 0
+    },
+    {
+      "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+      "name": "WETH / SOL",
+      "reserveUsd": 3763707.9081,
+      "volumeH1Usd": 616153.20699326,
+      "candlesFound": 219,
+      "candlesExpected": 240,
+      "longestGapMinutes": 2
+    },
+    {
+      "address": "2TAgfogn8JRwwTnsGKUa6WUT5Xdv1iMEzfEDMor68X9C",
+      "name": "ZEC / SOL",
+      "reserveUsd": 3501247.77,
+      "volumeH1Usd": 804163.301400705,
+      "candlesFound": 215,
+      "candlesExpected": 240,
+      "longestGapMinutes": 3
+    },
+    {
+      "address": "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+      "name": "mihao / SOL",
+      "reserveUsd": 241706.8083,
+      "volumeH1Usd": 18836.556824705,
+      "candlesFound": 215,
+      "candlesExpected": 240,
+      "longestGapMinutes": 2
+    },
+    {
+      "address": "BW6QDjTJVoAZ54niFH7Wr7fcKBWcx6VHpmESXJ8FguUp",
+      "name": "QI / SOL",
+      "reserveUsd": 106076.4761,
+      "volumeH1Usd": 42143.0180382622,
+      "candlesFound": 240,
+      "candlesExpected": 240,
+      "longestGapMinutes": 0
+    },
+    {
+      "address": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9",
+      "name": "TRUMP / USDC",
+      "reserveUsd": 3335222.6691,
+      "volumeH1Usd": 129762.328051634,
+      "candlesFound": 214,
+      "candlesExpected": 240,
+      "longestGapMinutes": 3
+    },
+    {
+      "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+      "name": "SPCX / USDC",
+      "reserveUsd": 2503183.9931,
+      "volumeH1Usd": 103422.806772562,
+      "candlesFound": 209,
+      "candlesExpected": 240,
+      "longestGapMinutes": 4
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "heroui-react": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "node:22-slim", "npx", "-y", "@heroui/react-mcp@latest"]
+    },
+    "coingecko": { "type": "http", "url": "https://mcp.pro-api.coingecko.com/mcp" },
+    "coingecko-docs": { "type": "http", "url": "https://docs.coingecko.com/mcp" }
+  }
+}

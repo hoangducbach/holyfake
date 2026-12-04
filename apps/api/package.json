@@ -1,0 +1,16 @@
+{
+  "name": "@holyfake/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@holyfake/config": "workspace:*",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
+    "postgres": "^4.2.0",
+    "tsx": "^4.23.15"
+  }
+}
