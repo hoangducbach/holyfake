@@ -2,13 +2,19 @@ import { config } from "@holyfake/config";
 import {
   type ApiError,
   type CandleList,
+  type FaucetResponse,
   type MarketList,
   PROOF_SHA256_HEADER,
 } from "@holyfake/core";
+import { getConnInfo } from "@hono/node-server/conninfo";
 import { zValidator } from "@hono/zod-validator";
-import { Hono } from "hono";
+import { isAddress } from "@solana/kit";
+import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
+import type { ChainReader } from "./chain-reader";
+import { buildChainViews } from "./chain-views";
+import { createFaucetLimiter, type FaucetLimiter } from "./faucet-limiter";
 import { ATTRIBUTION, toMarketResponse } from "./market-response";
 import type { MarketRepo } from "./markets";
 
@@ -20,7 +26,17 @@ export type AppDeps = {
   /** Unix seconds. Injectable so tests control the clock. */
   now?: () => number;
   challengePeriodSec?: number;
+  /** Chain reads for outcome prices and quote inputs. Absent: placeholder prices, null chain fields. */
+  chain?: ChainReader;
+  /** Sends the test USDC. null or absent: POST /faucet answers 503 faucet_off. */
+  faucet?: FaucetMinter | null;
+  faucetLimiter?: FaucetLimiter;
 };
+
+export interface FaucetMinter {
+  /** Mints config.faucet.amountUsdc to the wallet and answers the transaction signature. */
+  mint(wallet: string): Promise<string>;
+}
 
 const idParams = z.object({ id: z.uuid() });
 const listQuery = z.object({ state: z.enum(["open", "ended"]).default("open") });
@@ -34,6 +50,9 @@ export function createApp({
   markets,
   now = () => Math.floor(Date.now() / 1000),
   challengePeriodSec = config.settle.challengePeriodSec,
+  chain,
+  faucet,
+  faucetLimiter = createFaucetLimiter({ ...config.faucet, now }),
 }: AppDeps) {
   const app = new Hono();
   app.use(cors({ origin: webOrigin, exposeHeaders: [PROOF_SHA256_HEADER] }));
@@ -67,7 +86,10 @@ export function createApp({
         const nowSec = now();
         const ended = c.req.valid("query").state === "ended";
         const rows = ended ? await markets.listEnded(nowSec) : await markets.listOpen(nowSec);
-        const responses = rows.map((row) => toMarketResponse(row, nowSec, challengePeriodSec));
+        const views = await buildChainViews(chain, rows);
+        const responses = rows.map((row) =>
+          toMarketResponse(row, nowSec, challengePeriodSec, views.get(row.id) ?? null),
+        );
         const body: MarketList = {
           markets: responses.sort((a, b) =>
             ended ? b.closeTs - a.closeTs : a.closeTs - b.closeTs,
@@ -84,7 +106,8 @@ export function createApp({
         const body: ApiError = { error: "not_found" };
         return c.json(body, 404);
       }
-      return c.json(toMarketResponse(row, now(), challengePeriodSec));
+      const views = await buildChainViews(chain, [row]);
+      return c.json(toMarketResponse(row, now(), challengePeriodSec, views.get(row.id) ?? null));
     });
 
     app.get("/markets/:id/candles", zValidator("param", idParams, invalidId), async (c) => {
@@ -116,5 +139,40 @@ export function createApp({
     });
   }
 
+  app.post("/faucet", async (c) => {
+    const fail = (error: ApiError["error"], status: 400 | 502 | 503) => {
+      const body: ApiError = { error };
+      return c.json(body, status);
+    };
+    const body: unknown = await c.req.json().catch(() => null);
+    const wallet = z.object({ wallet: z.string() }).safeParse(body);
+    if (!wallet.success || !isAddress(wallet.data.wallet)) return fail("invalid_wallet", 400);
+    if (!faucet) return fail("faucet_off", 503);
+
+    // The socket address only: X-Forwarded-For is client-controlled, so it must not pick the bucket.
+    const grant = faucetLimiter.acquire(wallet.data.wallet, clientIp(c));
+    if (!grant.ok) {
+      const body: ApiError = { error: "rate_limited", retryAfterSec: grant.retryAfterSec };
+      return c.json(body, 429, { "Retry-After": String(grant.retryAfterSec) });
+    }
+    try {
+      const signature = await faucet.mint(wallet.data.wallet);
+      const ok: FaucetResponse = { signature, amountUsdc: config.faucet.amountUsdc };
+      return c.json(ok);
+    } catch (error) {
+      grant.release();
+      console.error(JSON.stringify({ msg: "faucet mint failed", error: String(error) }));
+      return fail("faucet_failed", 502);
+    }
+  });
+
   return app;
+}
+
+function clientIp(c: Context): string {
+  try {
+    return getConnInfo(c).remote.address ?? "unknown";
+  } catch {
+    return "unknown";
+  }
 }

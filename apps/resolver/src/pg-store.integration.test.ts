@@ -1,7 +1,6 @@
 import { config } from "@holyfake/config";
 import { createDb, createTestDatabase, eq, migrateDatabase, schema } from "@holyfake/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { noopChainGateway } from "./chain";
 import { hashCandles } from "./hash";
 import { createPgStore } from "./pg-store";
 import type { MarketDraft } from "./plan";
@@ -279,7 +278,6 @@ describe.skipIf(!adminUrl)("pg store against a real Postgres", () => {
       await store.upsertCandles(m.referencePool, hour("1", { 30: "1.3" }), CLOSE + 30);
       const deps = {
         store,
-        chain: noopChainGateway,
         now: () => CLOSE + 150,
         log: silentLog,
         rules: config.settle,

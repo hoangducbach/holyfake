@@ -1,8 +1,11 @@
-import { config, EnvError, parseEnv, resolverEnvSchema } from "@holyfake/config";
+import { signerFromKeypairJson, toMicro } from "@holyfake/client";
+import { chainWrites, config, EnvError, parseEnv, resolverEnvSchema } from "@holyfake/config";
 import { createDb, migrateDatabase } from "@holyfake/db";
+import { address, createSolanaRpc } from "@solana/kit";
 import { Cron } from "croner";
 import { CANDLE_JOB_EVERY_SEC, runCandles } from "./candles";
-import { noopChainGateway } from "./chain";
+import { createSolanaGateway } from "./chain";
+import { type ChainSyncSummary, runChainSync } from "./chain-sync";
 import { createCoinGeckoSource, isAuthError } from "./coingecko";
 import { runDiscover } from "./discover";
 import { createPgStore } from "./pg-store";
@@ -63,6 +66,46 @@ const now = () => Math.floor(Date.now() / 1000);
 const crons: Cron[] = [];
 let halted = false;
 
+/**
+ * Chain writes need RESOLVER_KEYPAIR and HOLYFAKE_PROGRAM_ID. Without them the resolver runs as
+ * before, database only. Concurrent sync requests share one running pass.
+ */
+async function chainSyncRunner(): Promise<(() => Promise<ChainSyncSummary>) | null> {
+  const writes = chainWrites(env);
+  if (!writes.enabled) {
+    log.info("chain writes are off", { missing: writes.missing });
+    return null;
+  }
+  try {
+    const resolver = await signerFromKeypairJson(writes.resolverKeypair);
+    const gateway = createSolanaGateway({
+      rpc: createSolanaRpc(writes.rpcUrl),
+      programId: address(writes.programId),
+      resolver,
+      liquidityB: toMicro(config.pricing.lmsrLiquidityUsdc),
+      treasuryTarget: toMicro(config.chain.treasuryFundUsdc),
+    });
+    log.info("chain writes are on", {
+      rpcHost: new URL(writes.rpcUrl).host,
+      programId: writes.programId,
+      resolver: resolver.address,
+    });
+    let running: Promise<ChainSyncSummary> | null = null;
+    return () => {
+      running ??= runChainSync({ chain: gateway, store, now, log }).finally(() => {
+        running = null;
+      });
+      return running;
+    };
+  } catch (error) {
+    log.error("chain writes are off", { error: describeError(error) });
+    return null;
+  }
+}
+const chainSync = await chainSyncRunner();
+/** Mirrors a job's database decisions onto the chain right away instead of at the next tick. */
+const syncAfter = async () => (chainSync ? { chain: await chainSync() } : {});
+
 type Job = { name: string; everySec: number; run: () => Promise<Record<string, unknown>> };
 
 const jobs: Job[] = [
@@ -73,12 +116,12 @@ const jobs: Job[] = [
       ...(await runDiscover({
         source,
         store,
-        chain: noopChainGateway,
         now,
         log,
         market: config.market,
         isFatal: isAuthError,
       })),
+      ...(await syncAfter()),
     }),
   },
   {
@@ -102,9 +145,19 @@ const jobs: Job[] = [
     name: "settle",
     everySec: CANDLE_JOB_EVERY_SEC,
     run: async () => ({
-      ...(await runSettle({ store, chain: noopChainGateway, now, log, rules: config.settle })),
+      ...(await runSettle({ store, now, log, rules: config.settle })),
+      ...(await syncAfter()),
     }),
   },
+  ...(chainSync
+    ? [
+        {
+          name: "chain",
+          everySec: config.chain.syncSeconds,
+          run: async () => ({ ...(await chainSync()) }),
+        },
+      ]
+    : []),
 ];
 
 /** A job never throws: a failed run is logged and the next tick tries again. */

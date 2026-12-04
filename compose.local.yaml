@@ -1,0 +1,24 @@
+# Local Solana network override: a separate stack (own project, own database volume, api on
+# port 4100) whose api and resolver talk to the solana-test-validator started by
+# programs/scripts/localnet.sh. The throwaway local keys come from .env.local, written by
+# `localnet.sh env`; it is listed after .env so its values win. See programs/README.md.
+#
+#   docker compose -p holyfake-local --env-file .env --env-file .env.local \
+#     -f compose.yaml -f compose.local.yaml up -d --build postgres api resolver
+
+x-local-chain: &local-chain
+  SOLANA_RPC_URL: ${SOLANA_RPC_URL:?set SOLANA_RPC_URL in .env.local}
+  HOLYFAKE_PROGRAM_ID: ${HOLYFAKE_PROGRAM_ID:?set HOLYFAKE_PROGRAM_ID in .env.local}
+  RESOLVER_KEYPAIR: ${RESOLVER_KEYPAIR:?set RESOLVER_KEYPAIR in .env.local}
+  USDC_MINT: ${USDC_MINT:-}
+
+services:
+  api:
+    ports: !override
+      - "127.0.0.1:4100:4000"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment: *local-chain
+
+  resolver:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment: *local-chain

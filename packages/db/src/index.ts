@@ -1,5 +1,19 @@
 // Query helpers re-exported so apps do not need their own drizzle-orm dependency.
-export { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
+export {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 export { createDb, type Db } from "./client";
 export { migrateDatabase } from "./migrate";
 export type { TokenSafety } from "./schema";

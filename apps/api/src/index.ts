@@ -1,7 +1,11 @@
-import { apiEnvSchema, EnvError, parseEnv } from "@holyfake/config";
+import { signerFromKeypairJson } from "@holyfake/client";
+import { apiEnvSchema, chainWrites, config, EnvError, parseEnv } from "@holyfake/config";
 import { createDb, migrateDatabase } from "@holyfake/db";
 import { serve } from "@hono/node-server";
-import { createApp } from "./app";
+import { address, createSolanaRpc } from "@solana/kit";
+import { createApp, type FaucetMinter } from "./app";
+import { createChainReader } from "./chain-reader";
+import { createFaucetMinter } from "./faucet-minter";
 import { createPgMarketRepo } from "./pg-markets";
 
 function readEnv() {
@@ -22,7 +26,35 @@ const { sql, db } = createDb(env.DATABASE_URL, { max: 5 });
 // compose restart policy retries.
 await migrateDatabase(env.DATABASE_URL);
 
+// Chain reads are on when the program id is set; faucet writes also need the resolver key.
+const rpc = env.HOLYFAKE_PROGRAM_ID ? createSolanaRpc(env.SOLANA_RPC_URL) : undefined;
+const chain =
+  rpc && env.HOLYFAKE_PROGRAM_ID
+    ? createChainReader({
+        rpc,
+        programId: address(env.HOLYFAKE_PROGRAM_ID),
+        ttlSec: config.chain.accountCacheSeconds,
+      })
+    : undefined;
+
+async function startFaucet(): Promise<FaucetMinter | null> {
+  const writes = chainWrites(env);
+  if (!writes.enabled || !rpc || !chain) return null;
+  try {
+    const signer = await signerFromKeypairJson(writes.resolverKeypair);
+    return createFaucetMinter({ rpc, signer, chain, amountUsdc: config.faucet.amountUsdc });
+  } catch (error) {
+    // The message never repeats the key.
+    console.error(
+      JSON.stringify({ msg: "faucet off: resolver key invalid", error: String(error) }),
+    );
+    return null;
+  }
+}
+
 const app = createApp({
+  chain,
+  faucet: await startFaucet(),
   checkDb: async () => {
     await sql`select 1`;
   },

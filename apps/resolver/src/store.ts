@@ -43,7 +43,6 @@ export interface DiscoverStore {
    * markets this call created.
    */
   insertMarkets(markets: NewMarkets, maxOpen: number): Promise<InsertedMarket[]>;
-  setOnchainAddress(marketId: string, address: string): Promise<void>;
 }
 
 export interface PriceStore {

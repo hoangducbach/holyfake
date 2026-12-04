@@ -13,6 +13,7 @@ const ID_B = "7d2f9a55-9a1b-4c70-8f3e-5f6b0c2d2222";
 function row(over: Partial<MarketRow> = {}): MarketRow {
   return {
     id: ID_A,
+    onchainAddress: null,
     tokenAddress: "8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ",
     tokenSymbol: "QI",
     tokenName: "Quantum Inu",
@@ -98,6 +99,13 @@ describe("GET /markets", () => {
       outcomePrices: { miss: "0.3333", hold: "0.3333", fake: "0.3334" },
       dumpChance: expect.stringMatching(/^0\.5000/),
       attribution: { text: "Data by CoinGecko API", url: "https://www.coingecko.com/en/api" },
+      onchainAddress: null,
+      mints: null,
+      programId: null,
+      usdcMint: null,
+      liquidityB: null,
+      feeBps: null,
+      q: null,
     });
   });
 

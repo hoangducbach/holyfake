@@ -9,34 +9,43 @@ export interface MarketDraft {
   k: string;
 }
 
+export interface PlannedMarket extends MarketDraft {
+  tokenAddress: string;
+}
+
+export interface MarketPair {
+  kBps: number;
+  durationSec: number;
+}
+
 /**
- * The markets to open for one token: every (K, duration) without an open market, cut off so the
- * number of open markets never passes `maxOpen`. Input order decides who is cut.
+ * The markets to open, breadth-first: for each (K, duration) pair in priority order, one market
+ * per token in trending order, until the number of open markets reaches `maxOpen`. A token that
+ * already has the pair open is skipped without using a slot. Result is in allocation order.
  */
 export function planMarkets(input: {
-  tokenAddress: string;
-  p0: string;
+  tokens: readonly { tokenAddress: string; p0: string }[];
   openTs: number;
-  kLevelsBps: readonly number[];
-  durationsSec: readonly number[];
+  priority: readonly MarketPair[];
   openKeys: ReadonlySet<string>;
   openCount: number;
   maxOpen: number;
-}): MarketDraft[] {
+}): PlannedMarket[] {
   const room = Math.max(0, input.maxOpen - input.openCount);
-  const drafts: MarketDraft[] = [];
-  for (const kBps of input.kLevelsBps) {
-    for (const durationSec of input.durationsSec) {
-      if (drafts.length >= room) return drafts;
-      if (input.openKeys.has(marketKey(input.tokenAddress, kBps, durationSec))) continue;
-      drafts.push({
+  const plan: PlannedMarket[] = [];
+  for (const { kBps, durationSec } of input.priority) {
+    for (const { tokenAddress, p0 } of input.tokens) {
+      if (plan.length >= room) return plan;
+      if (input.openKeys.has(marketKey(tokenAddress, kBps, durationSec))) continue;
+      plan.push({
+        tokenAddress,
         kBps,
         durationSec,
         openTs: input.openTs,
         closeTs: input.openTs + durationSec,
-        k: levelFromOpenPrice(input.p0, kBps),
+        k: levelFromOpenPrice(p0, kBps),
       });
     }
   }
-  return drafts;
+  return plan;
 }

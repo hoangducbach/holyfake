@@ -42,6 +42,13 @@ export const outcomePricesSchema = z.object({
   fake: decimalString,
 });
 
+/** The three outcome-token mints of a market on chain, in outcome order. */
+export const outcomeMintsSchema = z.object({
+  miss: z.string(),
+  hold: z.string(),
+  fake: z.string(),
+});
+
 export const marketSchema = z.object({
   id: z.uuid(),
   token: tokenSchema,
@@ -82,6 +89,22 @@ export const marketSchema = z.object({
   /** FAKE / (HOLD + FAKE) as a decimal fraction, e.g. "0.5". */
   dumpChance: decimalString.nullable(),
   attribution: attributionSchema,
+  /**
+   * On-chain fields. All null when the market has no on-chain address or the API does not read the
+   * chain; `usdcMint`, `liquidityB`, `feeBps` and `q` are also null while the account cannot be read.
+   */
+  onchainAddress: z.string().nullable().optional(),
+  /** Outcome mints, derived from `onchainAddress` and `programId`. */
+  mints: outcomeMintsSchema.nullable().optional(),
+  programId: z.string().nullable().optional(),
+  /** The USDC mint of the program's Config. */
+  usdcMint: z.string().nullable().optional(),
+  /** LMSR liquidity b, micro-USDC. */
+  liquidityB: z.string().nullable().optional(),
+  /** Trading fee in basis points, from the Config. */
+  feeBps: z.number().int().nullable().optional(),
+  /** Net outcome tokens issued (MISS, HOLD, FAKE), micro-tokens. With `liquidityB` and `feeBps` this is a full quote input. */
+  q: z.tuple([z.string(), z.string(), z.string()]).nullable().optional(),
 });
 
 export const marketListSchema = z.object({
@@ -90,12 +113,30 @@ export const marketListSchema = z.object({
 });
 
 export const errorSchema = z.object({
-  error: z.enum(["not_found", "invalid_id", "invalid_query"]),
+  error: z.enum([
+    "not_found",
+    "invalid_id",
+    "invalid_query",
+    "invalid_wallet",
+    "rate_limited",
+    "faucet_off",
+    "faucet_failed",
+  ]),
+  /** Only with `rate_limited`: seconds until the caller may try again. */
+  retryAfterSec: z.number().int().positive().optional(),
 });
+
+/** Response of `POST /faucet`. */
+export const faucetResponseSchema = z.object({
+  signature: z.string(),
+  amountUsdc: z.number(),
+});
+export type FaucetResponse = z.infer<typeof faucetResponseSchema>;
 
 export type Market = z.infer<typeof marketSchema>;
 export type MarketList = z.infer<typeof marketListSchema>;
 export type MarketState = z.infer<typeof marketStateSchema>;
+export type OutcomeMints = z.infer<typeof outcomeMintsSchema>;
 export type OutcomePrices = z.infer<typeof outcomePricesSchema>;
 export type ApiError = z.infer<typeof errorSchema>;
 

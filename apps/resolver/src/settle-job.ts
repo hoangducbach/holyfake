@@ -1,6 +1,5 @@
 import type { HolyfakeConfig } from "@holyfake/config";
 import { buildProof, type Candle, type SettleResult, settle } from "@holyfake/core";
-import type { ChainGateway } from "./chain";
 import type { DueMarket, SettleStore } from "./store";
 import type { Logger } from "./types";
 
@@ -59,7 +58,6 @@ export function buildSettleProof(
 
 export interface SettleDeps {
   store: SettleStore;
-  chain: ChainGateway;
   now: () => number;
   log: Logger;
   rules: HolyfakeConfig["settle"];
@@ -98,15 +96,6 @@ export async function runSettle(deps: SettleDeps): Promise<SettleSummary> {
     if (!(await deps.store.saveReview(market.id, reason))) return;
     summary.reviewed++;
     deps.log.info("market under review", { marketId: market.id, reason });
-    try {
-      await deps.chain.flagReview({ marketId: market.id, reason });
-    } catch (error) {
-      summary.errors++;
-      deps.log.error("chain flagReview failed", {
-        marketId: market.id,
-        error: describeError(error),
-      });
-    }
   };
 
   for (const market of due) {
@@ -154,20 +143,6 @@ export async function runSettle(deps: SettleDeps): Promise<SettleSummary> {
         outcome: result.outcome,
         proofSha256: proof.sha256,
       });
-      try {
-        await deps.chain.proposeOutcome({
-          marketId: market.id,
-          outcome: result.outcome,
-          settlePrice: result.settlePrice,
-          proofSha256: proof.sha256,
-        });
-      } catch (error) {
-        summary.errors++;
-        deps.log.error("chain proposeOutcome failed", {
-          marketId: market.id,
-          error: describeError(error),
-        });
-      }
     } catch (error) {
       summary.errors++;
       deps.log.error("settle failed", { marketId: market.id, error: describeError(error) });

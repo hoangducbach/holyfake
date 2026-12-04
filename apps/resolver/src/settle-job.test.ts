@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { config } from "@holyfake/config";
 import type { Candle } from "@holyfake/core";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FakeChain, FakeStore, fakeMarket } from "./fakes";
+import { FakeStore, fakeMarket } from "./fakes";
 import {
   buildSettleProof,
   FETCH_FAILURE_REVIEW_SEC,
@@ -22,7 +22,6 @@ function period(price: string, override: Record<number, string> = {}): Candle[] 
 }
 
 let store: FakeStore;
-let chain: FakeChain;
 let deps: SettleDeps;
 
 function addMarket(over: Partial<(typeof store.markets)[number]> = {}) {
@@ -43,9 +42,8 @@ const stored = (candles: Candle[], fetchedAt = CLOSE_TS + 30) =>
 
 beforeEach(() => {
   store = new FakeStore();
-  chain = new FakeChain();
   silentLog.lines.length = 0;
-  deps = { store, chain, now: () => NOW, log: silentLog, rules: config.settle };
+  deps = { store, now: () => NOW, log: silentLog, rules: config.settle };
 });
 
 describe("readiness", () => {
@@ -144,7 +142,6 @@ describe("runSettle", () => {
       reviewReason: "candle_fetch_failed",
     });
     expect(store.proofs.size).toBe(0);
-    expect(chain.flagged).toEqual([{ marketId: "m1", reason: "candle_fetch_failed" }]);
   });
 
   it("puts the market under review on a 10 minute candle gap", async () => {
@@ -164,7 +161,7 @@ describe("runSettle", () => {
     });
   });
 
-  it("running twice changes no stored result or proof and proposes on chain once", async () => {
+  it("running twice changes no stored result or proof", async () => {
     addMarket();
     await stored(period("1", { 30: "1.3" }));
     await runSettle(deps);
@@ -173,7 +170,6 @@ describe("runSettle", () => {
     const second = await runSettle({ ...deps, now: () => NOW + 10 });
     expect(second).toMatchObject({ due: 0, proposed: 0 });
     expect(JSON.stringify([store.markets, [...store.proofs]])).toBe(snapshot);
-    expect(chain.proposed).toHaveLength(1);
   });
 
   it("only uses candles inside [open_ts, close_ts)", async () => {
@@ -186,31 +182,6 @@ describe("runSettle", () => {
     ]);
     await runSettle(deps);
     expect(store.markets[0]).toMatchObject({ outcome: "MISS", settlePrice: "1" });
-  });
-
-  it("hands the outcome and the proof hash to the chain gateway", async () => {
-    addMarket();
-    await stored(period("1"));
-    await runSettle(deps);
-    expect(chain.proposed).toEqual([
-      {
-        marketId: "m1",
-        outcome: "MISS",
-        settlePrice: "1",
-        proofSha256: store.proofs.get("m1")?.sha256,
-      },
-    ]);
-  });
-
-  it("keeps the stored result when the chain call fails", async () => {
-    addMarket();
-    await stored(period("1"));
-    chain.proposeOutcome = async () => {
-      throw new Error("rpc down");
-    };
-    const summary = await runSettle(deps);
-    expect(summary).toMatchObject({ proposed: 1, errors: 1 });
-    expect(store.markets[0]?.state).toBe("proposed");
   });
 
   describe("proof", () => {

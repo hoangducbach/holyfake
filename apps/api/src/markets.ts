@@ -1,6 +1,7 @@
 import type { Candle } from "@holyfake/core";
 
 export interface MarketRow {
+  onchainAddress: string | null;
   id: string;
   tokenAddress: string;
   tokenSymbol: string | null;

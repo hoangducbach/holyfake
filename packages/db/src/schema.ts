@@ -76,7 +76,14 @@ export const markets = pgTable(
     p0DataHash: text("p0_data_hash").notNull(),
     lastPrice: numeric("last_price"),
     priceUpdatedAt: unixSeconds("price_updated_at"),
+    /** The Market PDA, written once the resolver has read the account back from the chain. */
     onchainAddress: text("onchain_address"),
+    /** Outcome mints (MISS, HOLD, FAKE), written with `onchainAddress`. */
+    mintMiss: text("mint_miss"),
+    mintHold: text("mint_hold"),
+    mintFake: text("mint_fake"),
+    /** The chain shows the market Finalized or Voided: the resolver has nothing left to send. */
+    onchainSettled: boolean("onchain_settled").notNull().default(false),
     /** Result of the settle job. All null until the market is `proposed`. */
     outcome: marketOutcome("outcome"),
     settlePrice: numeric("settle_price"),

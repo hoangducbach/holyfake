@@ -1,5 +1,4 @@
 import type { Candle, Outcome } from "@holyfake/core";
-import type { ChainGateway, ChainMarketInput, FlagReviewInput, ProposeOutcomeInput } from "./chain";
 import type {
   CachedToken,
   CandleStore,
@@ -134,10 +133,6 @@ export class FakeStore implements DiscoverStore, PriceStore, CandleStore, Settle
     }
     return inserted;
   }
-  async setOnchainAddress(marketId: string, address: string) {
-    const m = this.markets.find((x) => x.id === marketId);
-    if (m) m.onchainAddress = address;
-  }
 
   async closeExpired(nowSec: number) {
     let n = 0;
@@ -248,25 +243,6 @@ export class FakeStore implements DiscoverStore, PriceStore, CandleStore, Settle
       }
     }
     return n;
-  }
-}
-
-export class FakeChain implements ChainGateway {
-  created: ChainMarketInput[] = [];
-  proposed: ProposeOutcomeInput[] = [];
-  flagged: FlagReviewInput[] = [];
-  address: string | null = null;
-  fail = false;
-  async createMarket(input: ChainMarketInput) {
-    this.created.push(input);
-    if (this.fail) throw new Error("rpc down");
-    return this.address === null ? null : { address: this.address };
-  }
-  async proposeOutcome(input: ProposeOutcomeInput) {
-    this.proposed.push(input);
-  }
-  async flagReview(input: FlagReviewInput) {
-    this.flagged.push(input);
   }
 }
 

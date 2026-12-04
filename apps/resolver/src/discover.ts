@@ -1,12 +1,11 @@
 import type { HolyfakeConfig } from "@holyfake/config";
 import { type Candle, openPrice } from "@holyfake/core";
-import type { ChainGateway } from "./chain";
 import { checkPool, checkSafety, type FilterName, type Verdict } from "./filters";
 import { hashCandles } from "./hash";
 import { planMarkets } from "./plan";
 import { groupPoolsByToken, pickReferencePool, type TokenGroup } from "./pools";
 import { mapSafety } from "./safety";
-import type { CachedToken, DiscoverStore, InsertedMarket } from "./store";
+import type { CachedToken, DiscoverStore } from "./store";
 import { type Logger, type MarketDataSource, marketKey, type PoolFacts } from "./types";
 
 /** Token safety info is fetched once per token and reused for a day. */
@@ -18,7 +17,6 @@ const EXTRA_CANDLES = 5;
 export interface DiscoverDeps {
   source: MarketDataSource;
   store: DiscoverStore;
-  chain: ChainGateway;
   now: () => number;
   log: Logger;
   market: HolyfakeConfig["market"];
@@ -39,7 +37,6 @@ export interface DiscoverSummary {
   noOpenPrice: number;
   noReferencePool: number;
   infoMissing: number;
-  chainErrors: number;
   errors: number;
 }
 
@@ -82,32 +79,23 @@ async function tokenSafety(
   return fresh;
 }
 
-async function openOnChain(
-  deps: DiscoverDeps,
-  market: InsertedMarket,
-  summary: DiscoverSummary,
-): Promise<void> {
-  try {
-    const result = await deps.chain.createMarket({ marketId: market.id, ...market });
-    if (result) await deps.store.setOnchainAddress(market.id, result.address);
-  } catch (error) {
-    summary.chainErrors++;
-    deps.log.error("chain createMarket failed", {
-      marketId: market.id,
-      error: error instanceof Error ? error.message : String(error),
-    });
-  }
+/** A token that passed every check, with the evidence for its opening price. */
+interface Candidate {
+  tokenAddress: string;
+  referencePool: string;
+  p0: string;
+  evidence: Candle[];
 }
 
-/** Decides one token: reject it, skip it, or open its missing markets. */
-async function discoverToken(
+/** Decides one token: reject it, skip it, or return it as a candidate for new markets. */
+async function evaluateToken(
   deps: DiscoverDeps,
   group: TokenGroup,
-  state: { count: number; openKeys: Set<string> },
+  openKeys: ReadonlySet<string>,
   summary: DiscoverSummary,
   now: number,
   openTs: number,
-): Promise<void> {
+): Promise<Candidate | null> {
   const { market } = deps;
   const reject = (verdict: Verdict) => {
     if (verdict.pass) return;
@@ -120,33 +108,33 @@ async function discoverToken(
   if (passing.length === 0) {
     const closest = largestReserve(group.pools);
     reject(verdicts.find((v) => v.pool === closest)?.verdict ?? { pass: true });
-    return;
+    return null;
   }
 
-  const wanted = market.kLevelsBps.flatMap((k) =>
-    market.durationsSec.map((d) => marketKey(group.tokenAddress, k, d)),
+  const wanted = market.openPriority.map((p) =>
+    marketKey(group.tokenAddress, p.kBps, p.durationSec),
   );
-  if (wanted.every((key) => state.openKeys.has(key))) {
+  if (wanted.every((key) => openKeys.has(key))) {
     summary.alreadyOpen++;
-    return;
+    return null;
   }
 
   const token = await tokenSafety(deps, group.tokenAddress, now);
   if (token === null || token.safety === null) {
     summary.infoMissing++;
-    return;
+    return null;
   }
   const safetyVerdict = checkSafety(largestReserve(passing), mapSafety(token.safety));
   if (!safetyVerdict.pass) {
     reject(safetyVerdict);
-    return;
+    return null;
   }
 
   const tokenPools = await deps.source.tokenPools(group.tokenAddress);
   const reference = pickReferencePool(tokenPools, group.tokenAddress, market, now);
   if (reference === null) {
     summary.noReferencePool++;
-    return;
+    return null;
   }
 
   const windowStart = openTs - market.openPriceWindowMinutes * CANDLE_SEC;
@@ -161,40 +149,10 @@ async function discoverToken(
   });
   if (p0 === null) {
     summary.noOpenPrice++;
-    return;
+    return null;
   }
-
-  const drafts = planMarkets({
-    tokenAddress: group.tokenAddress,
-    p0,
-    openTs,
-    kLevelsBps: market.kLevelsBps,
-    durationsSec: market.durationsSec,
-    openKeys: state.openKeys,
-    openCount: state.count,
-    maxOpen: market.maxOpenMarkets,
-  });
-  if (drafts.length === 0) return;
-
-  const inserted = await deps.store.insertMarkets(
-    {
-      tokenAddress: group.tokenAddress,
-      referencePool: reference.address,
-      p0,
-      p0DataHash: hashCandles(evidence),
-      candles: evidence,
-      drafts,
-    },
-    market.maxOpenMarkets,
-  );
-  state.count += inserted.length;
-  summary.opened += inserted.length;
-  for (const m of inserted) {
-    state.openKeys.add(marketKey(m.tokenAddress, m.kBps, m.durationSec));
-    await openOnChain(deps, m, summary);
-  }
+  return { tokenAddress: group.tokenAddress, referencePool: reference.address, p0, evidence };
 }
-
 function uniqueByTime(candles: Candle[]): Candle[] {
   return [...new Map(candles.map((c) => [c.t, c])).values()].sort((a, b) => a.t - b.t);
 }
@@ -217,7 +175,6 @@ export async function runDiscover(deps: DiscoverDeps): Promise<DiscoverSummary> 
     noOpenPrice: 0,
     noReferencePool: 0,
     infoMissing: 0,
-    chainErrors: 0,
     errors: 0,
   };
 
@@ -229,13 +186,18 @@ export async function runDiscover(deps: DiscoverDeps): Promise<DiscoverSummary> 
   const existing = await deps.store.openMarkets();
   const state = { count: existing.count, openKeys: new Set(existing.keys) };
 
+  // Every candidate gets at least one slot before any gets a second, so once there are as many
+  // candidates as free slots the rest of the trending list cannot open anything: stop fetching.
+  const room = Math.max(0, deps.market.maxOpenMarkets - existing.count);
+  const candidates: Candidate[] = [];
   for (const group of groups) {
-    if (state.count >= deps.market.maxOpenMarkets) {
+    if (candidates.length >= room) {
       summary.capReached = true;
       break;
     }
     try {
-      await discoverToken(deps, group, state, summary, now, openTs);
+      const candidate = await evaluateToken(deps, group, state.openKeys, summary, now, openTs);
+      if (candidate) candidates.push(candidate);
     } catch (error) {
       if (deps.isFatal?.(error)) throw error;
       summary.errors++;
@@ -245,5 +207,31 @@ export async function runDiscover(deps: DiscoverDeps): Promise<DiscoverSummary> 
       });
     }
   }
+
+  const plan = planMarkets({
+    tokens: candidates,
+    openTs,
+    priority: deps.market.openPriority,
+    openKeys: state.openKeys,
+    openCount: state.count,
+    maxOpen: deps.market.maxOpenMarkets,
+  });
+  for (const candidate of candidates) {
+    const drafts = plan.filter((m) => m.tokenAddress === candidate.tokenAddress);
+    if (drafts.length === 0) continue;
+    const inserted = await deps.store.insertMarkets(
+      {
+        tokenAddress: candidate.tokenAddress,
+        referencePool: candidate.referencePool,
+        p0: candidate.p0,
+        p0DataHash: hashCandles(candidate.evidence),
+        candles: candidate.evidence,
+        drafts: drafts.map(({ tokenAddress: _, ...draft }) => draft),
+      },
+      deps.market.maxOpenMarkets,
+    );
+    summary.opened += inserted.length;
+  }
+  if (existing.count + summary.opened >= deps.market.maxOpenMarkets) summary.capReached = true;
   return summary;
 }

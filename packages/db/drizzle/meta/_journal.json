@@ -15,6 +15,13 @@
       "when": 1796389958726,
       "tag": "0001_data_pipeline",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796399209958,
+      "tag": "0002_chain_sync",
+      "breakpoints": true
     }
   ]
 }

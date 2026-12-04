@@ -1,5 +1,19 @@
 import type { Candle } from "@holyfake/core";
-import { and, type Db, eq, gte, inArray, isNull, lt, lte, schema, sql } from "@holyfake/db";
+import {
+  and,
+  type Db,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  schema,
+  sql,
+} from "@holyfake/db";
+import type { ChainRow, ChainStore } from "./chain-sync";
 
 import type {
   CachedToken,
@@ -26,7 +40,10 @@ const CANDLE_BATCH = 1000;
 /** Serialises concurrent discover runs at insert time, so the cap check and the inserts are atomic. */
 const INSERT_LOCK_KEY = 7_452_002;
 
-export type PgStore = DiscoverStore & PriceStore & CandleStore & SettleStore;
+export type PgStore = DiscoverStore & PriceStore & CandleStore & SettleStore & ChainStore;
+
+/** A market whose create failed is looked up on chain this long after open_ts, in case it landed. */
+const CREATE_LOOKBACK_SEC = 15 * 60;
 
 export function createPgStore(db: Db): PgStore {
   return {
@@ -119,8 +136,50 @@ export function createPgStore(db: Db): PgStore {
       });
     },
 
-    async setOnchainAddress(marketId, address) {
-      await db.update(markets).set({ onchainAddress: address }).where(eq(markets.id, marketId));
+    async chainPending(nowSec): Promise<ChainRow[]> {
+      return db
+        .select({
+          id: markets.id,
+          state: markets.state,
+          onchainAddress: markets.onchainAddress,
+          tokenAddress: tokens.address,
+          referencePool: markets.referencePool,
+          p0: markets.p0,
+          k: markets.k,
+          kBps: markets.kBps,
+          durationSec: markets.durationSec,
+          openTs: markets.openTs,
+          closeTs: markets.closeTs,
+          p0DataHash: markets.p0DataHash,
+          outcome: markets.outcome,
+          settlePrice: markets.settlePrice,
+          proofSha256: marketProofs.sha256,
+        })
+        .from(markets)
+        .innerJoin(tokens, eq(markets.tokenId, tokens.id))
+        .leftJoin(marketProofs, eq(marketProofs.marketId, markets.id))
+        .where(
+          or(
+            and(
+              isNull(markets.onchainAddress),
+              eq(markets.state, "open"),
+              gte(markets.openTs, nowSec - CREATE_LOOKBACK_SEC),
+            ),
+            and(isNotNull(markets.onchainAddress), eq(markets.onchainSettled, false)),
+          ),
+        )
+        .orderBy(markets.openTs, markets.id);
+    },
+
+    async setOnchainAddresses(marketId, address, [mintMiss, mintHold, mintFake]) {
+      await db
+        .update(markets)
+        .set({ onchainAddress: address, mintMiss, mintHold, mintFake })
+        .where(eq(markets.id, marketId));
+    },
+
+    async setOnchainSettled(marketId) {
+      await db.update(markets).set({ onchainSettled: true }).where(eq(markets.id, marketId));
     },
 
     async closeExpired(nowSec) {

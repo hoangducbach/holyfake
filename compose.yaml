@@ -29,6 +29,11 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       WEB_ORIGIN: ${WEB_ORIGIN:?set WEB_ORIGIN in .env}
       API_PORT: 4000
+      # Empty values are fine: prices fall back to placeholders and the faucet answers 503.
+      SOLANA_RPC_URL: ${SOLANA_RPC_URL:-}
+      HOLYFAKE_PROGRAM_ID: ${HOLYFAKE_PROGRAM_ID:-}
+      USDC_MINT: ${USDC_MINT:-}
+      RESOLVER_KEYPAIR: ${RESOLVER_KEYPAIR:-}
     ports:
       - "127.0.0.1:4000:4000"
 
@@ -40,6 +45,19 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       COINGECKO_API_KEY: ${COINGECKO_API_KEY:?set COINGECKO_API_KEY in .env}
+      # Empty RESOLVER_KEYPAIR or HOLYFAKE_PROGRAM_ID: chain writes are off, database only.
+      SOLANA_RPC_URL: ${SOLANA_RPC_URL:-}
+      HOLYFAKE_PROGRAM_ID: ${HOLYFAKE_PROGRAM_ID:-}
+      USDC_MINT: ${USDC_MINT:-}
+      RESOLVER_KEYPAIR: ${RESOLVER_KEYPAIR:-}
+
+  # One-time chain setup (test USDC, treasury, program Config). Idempotent; prints public addresses.
+  #   docker compose run --rm --build setup
+  setup:
+    build: { <<: *build, target: resolver }
+    profiles: ["setup"]
+    env_file: .env
+    command: ["node", "--import", "tsx", "src/setup.ts"]
 
   web:
     build:

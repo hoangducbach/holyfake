@@ -67,6 +67,33 @@ Program id: `2vi4V25TgC1Ri1bM63UYXixd8fahfz6GPR27e854TAJW` (in `lib.rs` and `Anc
 - The admin may void a proposed market during its challenge period. An admin override restarts the challenge period. The resolver cannot flag a proposal once its challenge period is over.
 - `admin_withdraw_fees` moves the fee vault to the treasury. `admin_sweep_market` moves `vault − liability` of a Finalized or Voided market to the treasury, so every holder who has not redeemed stays covered.
 
+## Local network
+
+`scripts/localnet.sh` runs `solana-test-validator` in WSL with the built program at its id, upgradeable, with a throwaway local admin key as upgrade authority (`--upgradeable-program <id> <so> <admin.json>`). Its keys live in `~/holyfake-localnet-keys` and never go to devnet.
+
+```powershell
+wsl -d Ubuntu -- bash -l /mnt/d/claude/holyfake/programs/scripts/localnet.sh start   # fresh ledger, funds the 3 local keys
+wsl -d Ubuntu -- bash -l /mnt/d/claude/holyfake/programs/scripts/localnet.sh env     # writes .env.local (gitignored by .env.*)
+# the local stack (api on port 4100), then setup with the local keys only (never the setup service, which reads .env):
+docker compose -p holyfake-local --env-file .env --env-file .env.local -f compose.yaml -f compose.local.yaml up -d --build postgres api resolver
+docker run --rm --env-file .env.local holyfake-local-resolver node --import tsx src/setup.ts
+wsl -d Ubuntu -- bash -l /mnt/d/claude/holyfake/programs/scripts/localnet.sh resume  # every ~20 min, see below
+wsl -d Ubuntu -- bash -l /mnt/d/claude/holyfake/programs/scripts/localnet.sh stop    # or reset to delete the ledger
+```
+
+The validator refuses `--bind-address 0.0.0.0`, so it binds 127.0.0.1. Windows reaches it at `http://localhost:8899` through WSL's localhost forwarding, and Docker Desktop containers at `http://host.docker.internal:8899` (checked with a container; the WSL address `172.x` also answered). The ledger is in `~/holyfake-ledger`. RocksDB there keeps its write-ahead logs and grows by about 5 GB an hour; `resume` restarts the validator on the same ledger, which keeps every account and drops the logs (3.5 GB went to 0.56 GB).
+
+## Going to devnet
+
+1. Keys, in WSL (key files stay on your machine; nothing prints them):
+   `solana-keygen new -o ~/holyfake-admin.json` and, if the resolver is a separate key, `solana-keygen new -o ~/holyfake-resolver.json`. One key may hold both roles.
+2. Fund the admin with devnet SOL (`solana airdrop 2 ~/holyfake-admin.json -u devnet` or the web faucet). The resolver pays rent for every market: about 0.0095 SOL each (measured on the local validator: 0.009466 SOL rent for the market, 3 mints and vault, plus a 5,000-lamport fee), and the rent is not reclaimed.
+3. Deploy, or upgrade later with the same command: `wsl -d Ubuntu -- bash -l /mnt/d/claude/holyfake/programs/scripts/deploy-devnet.sh ~/holyfake-admin.json`. It runs `solana program deploy <so> --program-id <program keypair> --keypair <admin> --upgrade-authority <admin> --url https://api.devnet.solana.com`.
+4. In `.env`, by hand: `SOLANA_RPC_URL=https://api.devnet.solana.com`, `HOLYFAKE_PROGRAM_ID=2vi4V25TgC1Ri1bM63UYXixd8fahfz6GPR27e854TAJW`, and `ADMIN_KEYPAIR` / `RESOLVER_KEYPAIR` set to the JSON arrays inside the key files (`[12,34,...]`, one line each).
+5. Setup, once (idempotent; reruns change nothing and print the same addresses): `docker compose run --rm --build setup`. It reads `.env` through `env_file`, creates the test USDC mint (mint authority = resolver), the treasury (the resolver's USDC account, funded with 1,000,000 test USDC) and the program Config from `packages/config`, and prints only public addresses.
+6. Paste the printed `USDC_MINT=` line into `.env`.
+7. Restart the stack: `docker compose up -d --build`. The resolver logs `chain writes are on` and creates each new market on chain; the api serves on-chain prices and `POST /faucet`.
+
 ## Known limits (devnet build)
 
 This build is for the devnet hackathon. Do not deploy it to mainnet as it is.

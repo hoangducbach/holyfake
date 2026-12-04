@@ -7,6 +7,7 @@ const ENDED_WINDOW_SEC = 24 * 3600;
 
 const columns = {
   id: markets.id,
+  onchainAddress: markets.onchainAddress,
   tokenAddress: tokens.address,
   tokenSymbol: tokens.symbol,
   tokenName: tokens.name,

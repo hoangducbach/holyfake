@@ -1,7 +1,7 @@
 import { config } from "@holyfake/config";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type DiscoverDeps, runDiscover } from "./discover";
-import { FakeChain, FakeSource, FakeStore, fakeMarket } from "./fakes";
+import { FakeSource, FakeStore, fakeMarket } from "./fakes";
 import { candle, NOW, poolFacts, silentLog } from "./test-support";
 import type { TokenInfo } from "./types";
 
@@ -28,17 +28,14 @@ function trendingToken(source: FakeSource, token: string, pool = `${token}-pool`
 
 let source: FakeSource;
 let store: FakeStore;
-let chain: FakeChain;
 let deps: DiscoverDeps;
 
 beforeEach(() => {
   source = new FakeSource();
   store = new FakeStore();
-  chain = new FakeChain();
   deps = {
     source,
     store,
-    chain,
     now: () => NOW,
     log: silentLog,
     market: { ...config.market, maxOpenMarkets: 20 },
@@ -134,6 +131,29 @@ describe("runDiscover", () => {
     expect(summary.opened).toBe(deps.market.maxOpenMarkets);
   });
 
+  it("spreads a cap of 12 across ten tokens: +50%/4 h for each, then +50%/1 h for the first two", async () => {
+    const tokens = Array.from({ length: 10 }, (_, i) => `T${i}`);
+    for (const t of tokens) trendingToken(source, t);
+    await runDiscover({ ...deps, market: { ...deps.market, maxOpenMarkets: 12 } });
+    const opened = store.markets.map((m) => `${m.tokenAddress}:${m.kBps}:${m.durationSec}`);
+    expect(opened).toHaveLength(12);
+    expect(opened.filter((o) => o.endsWith(":5000:14400"))).toEqual(
+      tokens.map((t) => `${t}:5000:14400`),
+    );
+    expect(opened.filter((o) => o.endsWith(":5000:3600"))).toEqual([
+      "T0:5000:3600",
+      "T1:5000:3600",
+    ]);
+  });
+
+  it("stops fetching candidates once every free slot has a token", async () => {
+    for (const t of ["A", "B", "C", "D"]) trendingToken(source, t);
+    const summary = await runDiscover({ ...deps, market: { ...deps.market, maxOpenMarkets: 2 } });
+    expect(source.calls.tokenPools).toEqual(["A", "B"]);
+    expect(store.markets.map((m) => m.tokenAddress)).toEqual(["A", "B"]);
+    expect(summary.capReached).toBe(true);
+  });
+
   it("opens only what fits when some markets are already open", async () => {
     for (const t of ["A", "B", "C", "D"]) trendingToken(source, t);
     store.markets.push(
@@ -157,7 +177,6 @@ describe("runDiscover", () => {
     const second = await runDiscover({ ...deps, now: () => NOW + 30 });
     expect(second.opened).toBe(0);
     expect(store.markets).toHaveLength(6);
-    expect(chain.created).toHaveLength(6);
   });
 
   it("does not fetch pools or candles for a token that already has every market open", async () => {
@@ -188,27 +207,6 @@ describe("runDiscover", () => {
     store.markets.length = 0;
     await runDiscover({ ...deps, now: () => NOW + 25 * 3600 });
     expect(source.calls.tokenInfo).toEqual(["A", "A"]);
-  });
-
-  it("opens each market through the chain gateway and keeps the address it returns", async () => {
-    trendingToken(source, "A");
-    chain.address = "ChainAddr";
-    await runDiscover(deps);
-    expect(chain.created).toHaveLength(6);
-    expect(chain.created[0]).toMatchObject({
-      tokenAddress: "A",
-      referencePool: "A-pool",
-      p0: "0.001",
-    });
-    expect(store.markets.every((m) => m.onchainAddress === "ChainAddr")).toBe(true);
-  });
-
-  it("keeps the market recorded when the chain call fails", async () => {
-    trendingToken(source, "A");
-    chain.fail = true;
-    const summary = await runDiscover(deps);
-    expect(store.markets).toHaveLength(6);
-    expect(summary.chainErrors).toBe(6);
   });
 
   it("skips a token and carries on when CoinGecko has no info for it", async () => {
