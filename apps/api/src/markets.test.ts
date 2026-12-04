@@ -1,8 +1,8 @@
+import { marketListSchema, marketSchema } from "@holyfake/core";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "./app";
 import type { MarketRepo, MarketRow } from "./markets";
 import { placeholderOutcomePrices } from "./outcome-prices";
-import { marketListSchema, marketSchema } from "./schemas";
 
 const NOW = 1_800_000_000;
 const webOrigin = "http://localhost:3000";

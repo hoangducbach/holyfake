@@ -1,7 +1,7 @@
+import type { Market } from "@holyfake/core";
 import { dumpChance } from "@holyfake/core";
 import type { MarketRow } from "./markets";
 import { placeholderOutcomePrices } from "./outcome-prices";
-import type { Market } from "./schemas";
 
 export const ATTRIBUTION = {
   text: "Data by CoinGecko API",

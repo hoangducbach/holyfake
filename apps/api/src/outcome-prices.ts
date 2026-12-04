@@ -1,4 +1,4 @@
-import type { OutcomePrices } from "./schemas";
+import type { OutcomePrices } from "@holyfake/core";
 
 /**
  * Placeholder until the on-chain LMSR prices are readable: an even split that sums to 1.

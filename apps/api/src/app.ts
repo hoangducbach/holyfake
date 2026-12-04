@@ -1,10 +1,10 @@
+import type { ApiError, MarketList } from "@holyfake/core";
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import { toMarketResponse } from "./market-response";
 import type { MarketRepo } from "./markets";
-import type { ApiError, MarketList } from "./schemas";
 
 export type AppDeps = {
   checkDb: () => Promise<void>;

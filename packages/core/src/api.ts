@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { candleSchema } from "./candle";
 
 /**
  * Response shapes of the public API. The web app imports these schemas (and the inferred types)
@@ -76,3 +77,9 @@ export type MarketList = z.infer<typeof marketListSchema>;
 export type MarketState = z.infer<typeof marketStateSchema>;
 export type OutcomePrices = z.infer<typeof outcomePricesSchema>;
 export type ApiError = z.infer<typeof errorSchema>;
+
+export const candleListSchema = z.object({
+  candles: z.array(candleSchema),
+  attribution: attributionSchema,
+});
+export type CandleList = z.infer<typeof candleListSchema>;
