@@ -1,0 +1,70 @@
+"use client";
+
+import { Chip, Label, ProgressBar, useIsHydrated } from "@heroui/react";
+import { Clock } from "lucide-react";
+import { labels } from "@/data/labels";
+import { formatClock, formatTimeLeft } from "@/lib/format";
+import { STALE_AFTER_SEC } from "@/lib/market";
+import { useNow } from "@/lib/use-now";
+
+/**
+ * Formats a unix time as hh:mm on the reader's own clock. Until hydration it returns a placeholder
+ * of the same width, so the server never renders a time zone the browser disagrees with.
+ */
+export function useClock(): (ts: number) => string {
+  const hydrated = useIsHydrated();
+  return (ts) => (hydrated ? formatClock(ts) : "--:--");
+}
+
+/** Countdown text that ticks every second. */
+export function TimeLeft({ to }: { to: number }) {
+  const now = useNow();
+  return <span className="tabular-nums">{now === null ? "--" : formatTimeLeft(to - now)}</span>;
+}
+
+/** Time left in a window as a bar plus text, for a card footer or the state panel. */
+export function TimeLeftBar({
+  from,
+  to,
+  label,
+  size = "sm",
+}: {
+  from: number;
+  to: number;
+  label: string;
+  size?: "sm" | "md";
+}) {
+  const now = useNow();
+  const elapsed = now === null ? 0 : Math.min(Math.max(now - from, 0), to - from);
+  return (
+    <ProgressBar
+      aria-label={label}
+      color="accent"
+      maxValue={to - from}
+      size={size}
+      value={to - from - elapsed}
+      valueLabel={now === null ? "--" : formatTimeLeft(to - now)}
+      className="w-full"
+    >
+      <Label className="text-sm text-muted">{label}</Label>
+      <ProgressBar.Output className="text-sm font-medium tabular-nums" />
+      <ProgressBar.Track>
+        <ProgressBar.Fill />
+      </ProgressBar.Track>
+    </ProgressBar>
+  );
+}
+
+/** "Updated hh:mm", shown only when the price is more than two minutes old. */
+export function StaleNote({ updatedAt }: { updatedAt: number }) {
+  const now = useNow();
+  if (now === null || now - updatedAt <= STALE_AFTER_SEC) return null;
+  return (
+    <Chip color="warning" size="sm" variant="soft">
+      <Clock aria-hidden className="size-4" />
+      <Chip.Label className="tabular-nums">
+        {labels.market.updatedAt(formatClock(updatedAt))}
+      </Chip.Label>
+    </Chip>
+  );
+}
