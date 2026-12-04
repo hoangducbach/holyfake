@@ -1,9 +1,20 @@
 import { config, EnvError, parseEnv, resolverEnvSchema } from "@holyfake/config";
+import { createDb, migrateDatabase } from "@holyfake/db";
 import { Cron } from "croner";
-import postgres from "postgres";
+import { noopChainGateway } from "./chain";
+import { createCoinGeckoSource, isAuthError } from "./coingecko";
+import { runDiscover } from "./discover";
+import { createPgStore } from "./pg-store";
+import { runPrices } from "./prices";
 import { retry } from "./retry";
+import type { Logger } from "./types";
 
-function log(level: "info" | "error", msg: string, fields: Record<string, unknown> = {}): void {
+const log: Logger = {
+  info: (msg, fields) => write("info", msg, fields),
+  error: (msg, fields) => write("error", msg, fields),
+};
+
+function write(level: "info" | "error", msg: string, fields: Record<string, unknown> = {}): void {
   const line = JSON.stringify({ ts: new Date().toISOString(), level, msg, ...fields });
   (level === "error" ? console.error : console.log)(line);
 }
@@ -20,42 +31,119 @@ function loadEnv() {
   }
 }
 
+const describeError = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 const env = loadEnv();
-const sql = postgres(env.DATABASE_URL, { max: 2 });
+const { sql, db } = createDb(env.DATABASE_URL, { max: 3 });
 
 try {
-  await retry(() => sql`select 1`, {
-    attempts: 10,
-    delayMs: 2000,
-    onRetry: (attempt, error) =>
-      log("info", "database not ready, retrying", {
-        attempt,
-        error: error instanceof Error ? error.message : String(error),
-      }),
-  });
+  await retry(
+    async () => {
+      await sql`select 1`;
+      await migrateDatabase(env.DATABASE_URL);
+    },
+    {
+      attempts: 10,
+      delayMs: 2000,
+      onRetry: (attempt, error) =>
+        log.info("database not ready, retrying", { attempt, error: describeError(error) }),
+    },
+  );
 } catch (error) {
-  log("error", "database unreachable", {
-    error: error instanceof Error ? error.message : String(error),
-  });
+  log.error("database unreachable", { error: describeError(error) });
   await sql.end({ timeout: 1 });
   process.exit(1);
 }
 
-const job = new Cron(
-  "* * * * * *",
-  { interval: config.polling.priceSeconds, protect: true },
-  () => {
-    log("info", "heartbeat", { job: "price-poll" });
+const source = createCoinGeckoSource(env.COINGECKO_API_KEY);
+const store = createPgStore(db);
+const now = () => Math.floor(Date.now() / 1000);
+const crons: Cron[] = [];
+let halted = false;
+
+type Job = { name: string; everySec: number; run: () => Promise<Record<string, unknown>> };
+
+const jobs: Job[] = [
+  {
+    name: "discover",
+    everySec: config.polling.trendingMinutes * 60,
+    run: async () => ({
+      ...(await runDiscover({
+        source,
+        store,
+        chain: noopChainGateway,
+        now,
+        log,
+        market: config.market,
+        isFatal: isAuthError,
+      })),
+    }),
   },
-);
-log("info", "resolver started", { priceSeconds: config.polling.priceSeconds });
+  {
+    name: "prices",
+    everySec: config.polling.priceSeconds,
+    run: async () => ({
+      ...(await runPrices({
+        source,
+        store,
+        now,
+        log,
+        touchProbeRatio: config.settle.touchProbeRatio,
+        isFatal: isAuthError,
+      })),
+    }),
+  },
+];
+
+/** A job never throws: a failed run is logged and the next tick tries again. */
+async function runJob(job: Job): Promise<void> {
+  if (halted) return;
+  const startedAt = Date.now();
+  try {
+    const summary = await job.run();
+    log.info(`${job.name} done`, {
+      job: job.name,
+      ms: Date.now() - startedAt,
+      ...summary,
+      apiRequestsTotal: source.requestCount,
+    });
+  } catch (error) {
+    if (isAuthError(error)) {
+      halted = true;
+      log.error("CoinGecko rejected the API key (401); stopping all jobs", { job: job.name });
+      for (const cron of crons) cron.stop();
+      return;
+    }
+    log.error(`${job.name} failed`, { job: job.name, error: describeError(error) });
+  }
+}
+
+// Run each job once now so a fresh stack has markets within a minute, then on its interval.
+for (const job of jobs) await runJob(job);
+for (const job of halted ? [] : jobs) {
+  crons.push(
+    new Cron(
+      "* * * * * *",
+      {
+        interval: job.everySec,
+        startAt: new Date(Date.now() + job.everySec * 1000),
+        protect: true,
+      },
+      () => runJob(job),
+    ),
+  );
+}
+log.info("resolver started", {
+  trendingMinutes: config.polling.trendingMinutes,
+  priceSeconds: config.polling.priceSeconds,
+});
 
 let stopping = false;
 async function shutdown(signal: string): Promise<void> {
   if (stopping) return;
   stopping = true;
-  log("info", "shutting down", { signal });
-  job.stop();
+  log.info("shutting down", { signal });
+  for (const cron of crons) cron.stop();
   await sql.end({ timeout: 5 });
   process.exit(0);
 }

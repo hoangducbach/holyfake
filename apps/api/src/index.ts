@@ -1,7 +1,8 @@
 import { apiEnvSchema, EnvError, parseEnv } from "@holyfake/config";
+import { createDb, migrateDatabase } from "@holyfake/db";
 import { serve } from "@hono/node-server";
-import postgres from "postgres";
 import { createApp } from "./app";
+import { createPgMarketRepo } from "./pg-markets";
 
 function readEnv() {
   try {
@@ -14,12 +15,19 @@ function readEnv() {
 }
 
 const env = readEnv();
-const sql = postgres(env.DATABASE_URL, { max: 5, connect_timeout: 5 });
+const { sql, db } = createDb(env.DATABASE_URL, { max: 5 });
+
+// Both the api and the resolver migrate at start. A shared advisory lock makes that safe, and
+// already-applied migrations are skipped. If Postgres is not up yet the process exits and the
+// compose restart policy retries.
+await migrateDatabase(env.DATABASE_URL);
+
 const app = createApp({
   checkDb: async () => {
     await sql`select 1`;
   },
   webOrigin: env.WEB_ORIGIN,
+  markets: createPgMarketRepo(db),
 });
 
 const server = serve({ fetch: app.fetch, port: env.API_PORT }, ({ port }) => {

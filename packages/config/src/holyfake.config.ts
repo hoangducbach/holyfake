@@ -42,7 +42,7 @@ export const config: HolyfakeConfig = configSchema.parse({
     minReserveUsd: 50_000,
     minVolumeH1Usd: 10_000,
     minPoolAgeSec: 7200,
-    maxOpenMarkets: 20,
+    maxOpenMarkets: 60,
     openPriceWindowMinutes: 5,
     openPriceMinCandles: 3,
   },
