@@ -1,6 +1,6 @@
 import { config } from "@holyfake/config";
 import { beforeEach, describe, expect, it } from "vitest";
-import { type DiscoverDeps, runDiscover } from "./discover";
+import { type ChainOpener, type DiscoverDeps, runDiscover } from "./discover";
 import { FakeSource, FakeStore, fakeMarket } from "./fakes";
 import { candle, NOW, poolFacts, silentLog } from "./test-support";
 import type { TokenInfo } from "./types";
@@ -224,5 +224,83 @@ describe("runDiscover", () => {
     const summary = await runDiscover(deps);
     expect(summary.noReferencePool).toBe(1);
     expect(store.markets).toHaveLength(0);
+  });
+
+  describe("with chain writes on", () => {
+    /** Opens on chain unless the token is in `failing`; records what it was asked. */
+    function opener(
+      failing: string[] = [],
+      onOpen?: () => void,
+    ): ChainOpener & { asked: string[] } {
+      const asked: string[] = [];
+      return {
+        asked,
+        minCreateWindowSec: 45,
+        open: async (m) => {
+          asked.push(`${m.tokenAddress}:${m.kBps}:${m.durationSec}:${m.openTs}`);
+          onOpen?.();
+          if (failing.includes(m.tokenAddress)) throw new Error("429 Too Many Requests");
+          return {
+            address: `chain-${m.tokenAddress}-${m.kBps}-${m.durationSec}`,
+            mints: ["a", "b", "c"],
+          };
+        },
+      };
+    }
+    // 59 s before open_ts: more than the 45 s create window, so no wait.
+    const early = OPEN_TS - 59;
+
+    it("stores a market only once its account is on chain, with its address", async () => {
+      trendingToken(source, "A");
+      const chain = opener();
+      const summary = await runDiscover({ ...deps, now: () => early, chain });
+      expect(summary.opened).toBe(6);
+      expect(
+        store.markets.every((m) => m.onchainAddress === `chain-A-${m.kBps}-${m.durationSec}`),
+      ).toBe(true);
+    });
+
+    it("stores nothing for a market whose create failed, so it takes no slot", async () => {
+      trendingToken(source, "A");
+      trendingToken(source, "B");
+      const summary = await runDiscover({
+        ...deps,
+        now: () => early,
+        market: { ...deps.market, maxOpenMarkets: 2 },
+        chain: opener(["A"]),
+      });
+      expect(store.markets.map((m) => m.tokenAddress)).toEqual(["B"]);
+      expect(summary).toMatchObject({ opened: 1, chainErrors: 1 });
+    });
+
+    it("waits for the next minute when too little time is left before open_ts", async () => {
+      trendingToken(source, "A");
+      let clock = OPEN_TS - 20;
+      const slept: number[] = [];
+      const chain = opener();
+      await runDiscover({
+        ...deps,
+        now: () => clock,
+        sleep: async (ms) => {
+          slept.push(ms);
+          clock += ms / 1000;
+        },
+        chain,
+      });
+      expect(slept).toEqual([20_000]);
+      expect(chain.asked[0]?.endsWith(`:${OPEN_TS + 60}`)).toBe(true);
+      expect(store.markets[0]?.openTs).toBe(OPEN_TS + 60);
+    });
+
+    it("stops creating once open_ts has passed", async () => {
+      trendingToken(source, "A");
+      let clock = early;
+      const chain = opener([], () => {
+        clock += 20;
+      });
+      const summary = await runDiscover({ ...deps, now: () => clock, chain });
+      expect(chain.asked).toHaveLength(3);
+      expect(summary).toMatchObject({ opened: 3, missedWindow: 3 });
+    });
   });
 });

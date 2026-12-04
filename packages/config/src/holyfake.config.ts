@@ -63,6 +63,22 @@ export const configSchema = z.object({
     syncSeconds: positiveInt,
     /** How long the api reuses Market accounts read from the chain. */
     accountCacheSeconds: positiveInt,
+    /**
+     * Limits for every RPC request of one process (resolver or api). Public devnet allows about
+     * 100 requests per 10 s per IP and 40 per 10 s for any one method; 429s come back above that.
+     */
+    rpc: z.object({
+      maxConcurrent: positiveInt,
+      minSpacingMs: z.number().int().min(0),
+      maxRetries: z.number().int().min(0),
+      baseDelayMs: positiveInt,
+      maxDelayMs: positiveInt,
+    }),
+    /**
+     * When opening markets with chain writes on, wait for the next minute if fewer than this many
+     * seconds remain before open_ts, so every create can land before open_ts.
+     */
+    minCreateWindowSec: z.number().int().min(0).max(55),
   }),
   /** POST /faucet: test USDC for people trying the app. */
   faucet: z.object({
@@ -71,6 +87,10 @@ export const configSchema = z.object({
     perWalletCooldownSec: positiveInt,
     /** Grants per client IP per hour. */
     perIpPerHour: positiveInt,
+    /** Devnet SOL sent with the USDC, only to a wallet holding less than this. */
+    sol: z.number().positive(),
+    /** The faucet refuses when the resolver wallet, which pays for markets, holds less than this. */
+    resolverMinSol: z.number().positive(),
   }),
 });
 
@@ -118,10 +138,15 @@ export const config: HolyfakeConfig = configSchema.parse({
     treasuryFundUsdc: 1_000_000,
     syncSeconds: 10,
     accountCacheSeconds: 5,
+    // 4 requests a second at most: under both the per-IP and the per-method devnet limit.
+    rpc: { maxConcurrent: 2, minSpacingMs: 250, maxRetries: 5, baseDelayMs: 500, maxDelayMs: 8000 },
+    minCreateWindowSec: 45,
   },
   faucet: {
     amountUsdc: 1_000,
     perWalletCooldownSec: 3600,
     perIpPerHour: 5,
+    sol: 0.02,
+    resolverMinSol: 0.5,
   },
 });

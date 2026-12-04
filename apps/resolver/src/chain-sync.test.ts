@@ -130,7 +130,7 @@ class FakeChain implements ChainGateway {
   sent: string[] = [];
   failNext = false;
   now = NOW;
-  async marketAddress(r: ChainRow) {
+  async marketAddress(r: { tokenAddress: string } & Partial<ChainRow>) {
     return `pda-${r.id}`;
   }
   async mints(address: string): Promise<[string, string, string]> {
@@ -146,7 +146,7 @@ class FakeChain implements ChainGateway {
       throw new Error("rpc down");
     }
   }
-  async create(r: ChainRow) {
+  async create(r: Partial<ChainRow>) {
     this.send(`create ${r.id}`);
     this.accounts.set(`pda-${r.id}`, account({ kind: "open" }));
   }
@@ -178,6 +178,11 @@ class FakeChainStore implements ChainStore {
   async setOnchainAddresses(id: string, address: string, mints: [string, string, string]) {
     const r = this.rows.find((x) => x.id === id);
     if (r) Object.assign(r, { onchainAddress: address, mints });
+  }
+  deleted: string[] = [];
+  async deleteOrphan(id: string) {
+    this.deleted.push(id);
+    this.rows = this.rows.filter((r) => r.id !== id);
   }
   async setOnchainSettled(id: string) {
     const r = this.rows.find((x) => x.id === id);
@@ -245,5 +250,13 @@ describe("runChainSync", () => {
     );
     chain.failNext = true;
     expect(await runChainSync(deps())).toMatchObject({ created: 1, errors: 1 });
+  });
+
+  it("deletes a market that never reached the chain once its open_ts has passed", async () => {
+    store.rows.push({ ...row({ openTs: NOW - 120 }), mints: null, settled: false });
+    const summary = await runChainSync(deps());
+    expect(summary).toMatchObject({ unreachable: 1, removed: 1 });
+    expect(store.deleted).toEqual(["m1"]);
+    expect(chain.sent).toEqual([]);
   });
 });

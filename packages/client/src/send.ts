@@ -78,7 +78,9 @@ export async function sendInstructions(
       preflightCommitment: "confirmed",
     })
     .send();
-  for (;;) {
+  // One status call per poll; the block height (for expiry) only every fifth poll, to spare the RPC.
+  for (let poll = 1; ; poll++) {
+    await sleep(options.pollMs ?? 1000);
     const { value } = await rpc.getSignatureStatuses([signature]).send();
     const status = value[0];
     if (status?.err) {
@@ -90,11 +92,12 @@ export async function sendInstructions(
     if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
       return signature;
     }
-    const height = await rpc.getBlockHeight({ commitment: "confirmed" }).send();
-    if (height > latest.lastValidBlockHeight) {
-      throw new TransactionFailedError(`transaction ${signature} expired`, signature);
+    if (poll % 5 === 0) {
+      const height = await rpc.getBlockHeight({ commitment: "confirmed" }).send();
+      if (height > latest.lastValidBlockHeight) {
+        throw new TransactionFailedError(`transaction ${signature} expired`, signature);
+      }
     }
-    await sleep(options.pollMs ?? 500);
   }
 }
 

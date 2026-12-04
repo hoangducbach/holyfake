@@ -121,6 +121,8 @@ export const errorSchema = z.object({
     "rate_limited",
     "faucet_off",
     "faucet_failed",
+    /** The wallet that pays for markets is under its floor; the faucet gives nothing. */
+    "faucet_low_funds",
   ]),
   /** Only with `rate_limited`: seconds until the caller may try again. */
   retryAfterSec: z.number().int().positive().optional(),
@@ -130,6 +132,8 @@ export const errorSchema = z.object({
 export const faucetResponseSchema = z.object({
   signature: z.string(),
   amountUsdc: z.number(),
+  /** Devnet SOL sent with it: 0 when the wallet already held enough. */
+  amountSol: z.number(),
 });
 export type FaucetResponse = z.infer<typeof faucetResponseSchema>;
 

@@ -21,7 +21,7 @@ import {
 } from "@holyfake/client";
 import type { Outcome } from "@holyfake/core";
 import { type Address, address, type KeyPairSigner } from "@solana/kit";
-import type { ChainGateway, ChainRow } from "./chain-sync";
+import type { ChainGateway, ChainMarketParams } from "./chain-sync";
 
 const OUTCOME_INDEX = { MISS: 0, HOLD: 1, FAKE: 2 } as const satisfies Record<Outcome, number>;
 
@@ -52,10 +52,19 @@ export function createSolanaGateway(options: SolanaGatewayOptions): ChainGateway
     return config;
   }
 
+  /**
+   * The treasury balance is read once and then tracked locally (each create takes one subsidy),
+   * so a pass of creates costs one read, not one per market. Re-read when it looks too low.
+   */
+  let treasuryKnown: bigint | null = null;
+  const marketSubsidy = subsidy(options.liquidityB);
+
   async function topUpTreasury(config: ConfigAccount): Promise<void> {
+    if (treasuryKnown !== null && treasuryKnown >= marketSubsidy) return;
     const [data] = await fetchAccountData(rpc, [config.treasury]);
     const balance = data ? tokenAccountAmount(data) : 0n;
-    if (balance >= subsidy(options.liquidityB)) return;
+    treasuryKnown = balance;
+    if (balance >= marketSubsidy) return;
     await sendInstructions(
       rpc,
       resolver,
@@ -67,10 +76,11 @@ export function createSolanaGateway(options: SolanaGatewayOptions): ChainGateway
         amount: options.treasuryTarget - balance,
       }),
     );
+    treasuryKnown = options.treasuryTarget;
   }
 
   return {
-    marketAddress: (row: ChainRow) =>
+    marketAddress: (row: ChainMarketParams) =>
       marketAddress(
         {
           tokenMint: address(row.tokenAddress),
@@ -117,7 +127,12 @@ export function createSolanaGateway(options: SolanaGatewayOptions): ChainGateway
           openProofHash: hashBytes(row.p0DataHash),
         },
       });
-      await sendInstructions(rpc, resolver, [instruction]);
+      try {
+        await sendInstructions(rpc, resolver, [instruction]);
+      } finally {
+        // Landed or not, assume the subsidy left; a wrong guess only costs one extra read.
+        if (treasuryKnown !== null) treasuryKnown -= marketSubsidy;
+      }
     },
 
     async propose(market, row) {

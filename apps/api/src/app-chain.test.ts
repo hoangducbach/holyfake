@@ -2,7 +2,7 @@ import type { MarketAccount } from "@holyfake/client";
 import { config } from "@holyfake/config";
 import { faucetResponseSchema, marketListSchema, marketSchema } from "@holyfake/core";
 import { describe, expect, it, vi } from "vitest";
-import { createApp } from "./app";
+import { createApp, type FaucetGrant } from "./app";
 import type { ChainReader } from "./chain-reader";
 import type { MarketRepo, MarketRow } from "./markets";
 
@@ -124,8 +124,11 @@ describe("market routes with chain reads", () => {
   });
 });
 
-function faucetApp(over: { mint?: (w: string) => Promise<string>; off?: boolean } = {}) {
-  const mint = vi.fn(over.mint ?? (async () => "sig123"));
+function faucetApp(over: { mint?: (w: string) => Promise<FaucetGrant>; off?: boolean } = {}) {
+  const mint = vi.fn(
+    over.mint ??
+      (async (): Promise<FaucetGrant> => ({ ok: true, signature: "sig123", amountSol: 0.02 })),
+  );
   const app = createApp({
     checkDb: async () => {},
     webOrigin,
@@ -142,13 +145,14 @@ function faucetApp(over: { mint?: (w: string) => Promise<string>; off?: boolean 
 }
 
 describe("POST /faucet", () => {
-  it("mints test USDC and answers the signature and amount", async () => {
+  it("mints test USDC, sends SOL if needed, and answers the signature and both amounts", async () => {
     const { post, mint } = faucetApp();
     const res = await post({ wallet: WALLET });
     expect(res.status).toBe(200);
     expect(faucetResponseSchema.parse(await res.json())).toEqual({
       signature: "sig123",
       amountUsdc: config.faucet.amountUsdc,
+      amountSol: 0.02,
     });
     expect(mint).toHaveBeenCalledWith(WALLET);
   });
@@ -205,13 +209,28 @@ describe("POST /faucet", () => {
     const { post } = faucetApp({
       mint: async () => {
         if (fail) throw new Error("rpc down");
-        return "sig2";
+        return { ok: true, signature: "sig2", amountSol: 0 };
       },
     });
     const first = await post({ wallet: WALLET });
     expect(first.status).toBe(502);
     expect(await first.json()).toEqual({ error: "faucet_failed" });
     fail = false;
+    expect((await post({ wallet: WALLET })).status).toBe(200);
+  });
+
+  it("answers 503 faucet_low_funds when the resolver wallet is low, and lets the wallet retry", async () => {
+    let low = true;
+    const { post } = faucetApp({
+      mint: async () =>
+        low
+          ? { ok: false, reason: "faucet_low_funds" }
+          : { ok: true, signature: "s", amountSol: 0 },
+    });
+    const first = await post({ wallet: WALLET });
+    expect(first.status).toBe(503);
+    expect(await first.json()).toEqual({ error: "faucet_low_funds" });
+    low = false;
     expect((await post({ wallet: WALLET })).status).toBe(200);
   });
 });

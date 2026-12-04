@@ -87,12 +87,14 @@ The validator refuses `--bind-address 0.0.0.0`, so it binds 127.0.0.1. Windows r
 
 1. Keys, in WSL (key files stay on your machine; nothing prints them):
    `solana-keygen new -o ~/holyfake-admin.json` and, if the resolver is a separate key, `solana-keygen new -o ~/holyfake-resolver.json`. One key may hold both roles.
-2. Fund the admin with devnet SOL (`solana airdrop 2 ~/holyfake-admin.json -u devnet` or the web faucet). The resolver pays rent for every market: about 0.0095 SOL each (measured on the local validator: 0.009466 SOL rent for the market, 3 mints and vault, plus a 5,000-lamport fee), and the rent is not reclaimed.
+2. Fund the admin with devnet SOL (`solana airdrop 2 ~/holyfake-admin.json -u devnet` or the web faucet). The resolver pays rent for every market, and the rent is not reclaimed: 0.003507 SOL each on devnet (3,502,000 lamports rent for the market, 3 mints and vault, plus a 5,000-lamport fee, from the creating transactions' balances; the local validator charges more rent, 0.009466 SOL).
 3. Deploy, or upgrade later with the same command: `wsl -d Ubuntu -- bash -l /mnt/d/claude/holyfake/programs/scripts/deploy-devnet.sh ~/holyfake-admin.json`. It runs `solana program deploy <so> --program-id <program keypair> --keypair <admin> --upgrade-authority <admin> --url https://api.devnet.solana.com`.
 4. In `.env`, by hand: `SOLANA_RPC_URL=https://api.devnet.solana.com`, `HOLYFAKE_PROGRAM_ID=2vi4V25TgC1Ri1bM63UYXixd8fahfz6GPR27e854TAJW`, and `ADMIN_KEYPAIR` / `RESOLVER_KEYPAIR` set to the JSON arrays inside the key files (`[12,34,...]`, one line each).
 5. Setup, once (idempotent; reruns change nothing and print the same addresses): `docker compose run --rm --build setup`. It reads `.env` through `env_file`, creates the test USDC mint (mint authority = resolver), the treasury (the resolver's USDC account, funded with 1,000,000 test USDC) and the program Config from `packages/config`, and prints only public addresses.
 6. Paste the printed `USDC_MINT=` line into `.env`.
-7. Restart the stack: `docker compose up -d --build`. The resolver logs `chain writes are on` and creates each new market on chain; the api serves on-chain prices and `POST /faucet`.
+7. Restart the stack: `docker compose up -d --build`. The resolver logs `chain writes are on` and creates each new market on chain before storing it; the api serves on-chain prices and `POST /faucet`.
+
+RPC limits (`config.chain.rpc`): every process sends at most 4 requests a second (2 in flight, 250 ms apart) and retries HTTP 429, 5xx and dropped connections up to 5 times with exponential backoff and jitter, honouring Retry-After. Public devnet allows about 100 requests per 10 s per IP and 40 per 10 s per method; with a private RPC URL the spacing can be lowered.
 
 ## Known limits (devnet build)
 

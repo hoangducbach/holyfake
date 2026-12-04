@@ -42,9 +42,6 @@ const INSERT_LOCK_KEY = 7_452_002;
 
 export type PgStore = DiscoverStore & PriceStore & CandleStore & SettleStore & ChainStore;
 
-/** A market whose create failed is looked up on chain this long after open_ts, in case it landed. */
-const CREATE_LOOKBACK_SEC = 15 * 60;
-
 export function createPgStore(db: Db): PgStore {
   return {
     async openMarkets() {
@@ -114,6 +111,10 @@ export function createPgStore(db: Db): PgStore {
               openTs: draft.openTs,
               closeTs: draft.closeTs,
               p0DataHash: input.p0DataHash,
+              onchainAddress: input.onchain?.address ?? null,
+              mintMiss: input.onchain?.mints[0] ?? null,
+              mintHold: input.onchain?.mints[1] ?? null,
+              mintFake: input.onchain?.mints[2] ?? null,
             })
             .onConflictDoNothing()
             .returning({ id: markets.id });
@@ -136,7 +137,7 @@ export function createPgStore(db: Db): PgStore {
       });
     },
 
-    async chainPending(nowSec): Promise<ChainRow[]> {
+    async chainPending(_nowSec): Promise<ChainRow[]> {
       return db
         .select({
           id: markets.id,
@@ -160,11 +161,8 @@ export function createPgStore(db: Db): PgStore {
         .leftJoin(marketProofs, eq(marketProofs.marketId, markets.id))
         .where(
           or(
-            and(
-              isNull(markets.onchainAddress),
-              eq(markets.state, "open"),
-              gte(markets.openTs, nowSec - CREATE_LOOKBACK_SEC),
-            ),
+            // Every open market not on chain: created if its open_ts is still ahead, else removed.
+            and(isNull(markets.onchainAddress), eq(markets.state, "open")),
             and(isNotNull(markets.onchainAddress), eq(markets.onchainSettled, false)),
           ),
         )
@@ -178,6 +176,19 @@ export function createPgStore(db: Db): PgStore {
         .where(eq(markets.id, marketId));
     },
 
+    async deleteOrphan(marketId) {
+      await db.transaction(async (tx) => {
+        const orphan = and(
+          eq(markets.id, marketId),
+          eq(markets.state, "open"),
+          isNull(markets.onchainAddress),
+        );
+        const [row] = await tx.select({ id: markets.id }).from(markets).where(orphan).for("update");
+        if (!row) return;
+        await tx.delete(marketCandles).where(eq(marketCandles.marketId, marketId));
+        await tx.delete(markets).where(orphan);
+      });
+    },
     async setOnchainSettled(marketId) {
       await db.update(markets).set({ onchainSettled: true }).where(eq(markets.id, marketId));
     },

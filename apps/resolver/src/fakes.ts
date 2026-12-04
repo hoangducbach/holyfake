@@ -121,7 +121,7 @@ export class FakeStore implements DiscoverStore, PriceStore, CandleStore, Settle
         touchedAt: null,
         lastPrice: null,
         priceUpdatedAt: null,
-        onchainAddress: null,
+        onchainAddress: input.onchain?.address ?? null,
         outcome: null,
         settlePrice: null,
         touched: null,

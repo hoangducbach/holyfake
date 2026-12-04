@@ -42,11 +42,11 @@ export type ChainAction =
 /** The chain operations the sync needs. Every send waits for confirmation or throws. */
 export interface ChainGateway {
   /** The Market PDA of a row. */
-  marketAddress(row: ChainRow): Promise<string>;
+  marketAddress(market: ChainMarketParams): Promise<string>;
   mints(address: string): Promise<[string, string, string]>;
   /** Decoded Market accounts in input order, null where none exists. */
   read(addresses: string[]): Promise<(MarketAccount | null)[]>;
-  create(row: ChainRow): Promise<void>;
+  create(market: ChainMarketParams): Promise<void>;
   propose(address: string, row: ChainRow): Promise<void>;
   flag(address: string): Promise<void>;
   finalize(address: string): Promise<void>;
@@ -54,12 +54,46 @@ export interface ChainGateway {
 
 export interface ChainStore {
   /**
-   * Markets with work possibly left on chain: not yet created (open, open_ts recent or ahead), or
-   * created and not yet seen Finalized or Voided.
+   * Markets with work possibly left on chain: open and not on chain (created if open_ts is still
+   * ahead, removed otherwise), or on chain and not yet seen Finalized or Voided.
    */
   chainPending(nowSec: number): Promise<ChainRow[]>;
   setOnchainAddresses(id: string, address: string, mints: [string, string, string]): Promise<void>;
   setOnchainSettled(id: string): Promise<void>;
+  /** Deletes an open market that never reached the chain, with its P0 candles. */
+  deleteOrphan(id: string): Promise<void>;
+}
+
+/** What the program needs to create a market. */
+export type ChainMarketParams = Pick<
+  ChainRow,
+  | "tokenAddress"
+  | "referencePool"
+  | "p0"
+  | "k"
+  | "kBps"
+  | "durationSec"
+  | "openTs"
+  | "closeTs"
+  | "p0DataHash"
+>;
+
+/**
+ * Creates the market on chain unless its account already exists, then reads it back. Returns its
+ * addresses only when the account is really there; null otherwise.
+ */
+export async function openMarketOnChain(
+  chain: ChainGateway,
+  params: ChainMarketParams,
+): Promise<{ address: string; mints: [string, string, string] } | null> {
+  const address = await chain.marketAddress(params);
+  let [account] = await chain.read([address]);
+  if (!account) {
+    await chain.create(params);
+    [account] = await chain.read([address]);
+  }
+  if (!account) return null;
+  return { address, mints: await chain.mints(address) };
 }
 
 const hasProposal = (row: ChainRow) =>
@@ -111,6 +145,7 @@ export interface ChainSyncSummary {
   finalized: number;
   settled: number;
   unreachable: number;
+  removed: number;
   conflicts: number;
   errors: number;
 }
@@ -138,6 +173,7 @@ export async function runChainSync(deps: ChainSyncDeps): Promise<ChainSyncSummar
     finalized: 0,
     settled: 0,
     unreachable: 0,
+    removed: 0,
     conflicts: 0,
     errors: 0,
   };
@@ -197,7 +233,12 @@ export async function runChainSync(deps: ChainSyncDeps): Promise<ChainSyncSummar
           summary.settled++;
           break;
         case "unreachable":
+          // Its window to be created has closed: nobody could ever trade it, so it must not stay
+          // open in the database, take a slot or be listed.
           summary.unreachable++;
+          await store.deleteOrphan(row.id);
+          summary.removed++;
+          log.info("market removed: not on chain and its open_ts has passed", { marketId: row.id });
           break;
         case "conflict":
           summary.conflicts++;

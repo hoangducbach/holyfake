@@ -33,9 +33,14 @@ export type AppDeps = {
   faucetLimiter?: FaucetLimiter;
 };
 
+/** One faucet grant: sent, or refused because the resolver wallet is too low to give anything. */
+export type FaucetGrant =
+  | { ok: true; signature: string; amountSol: number }
+  | { ok: false; reason: "faucet_low_funds" };
+
 export interface FaucetMinter {
-  /** Mints config.faucet.amountUsdc to the wallet and answers the transaction signature. */
-  mint(wallet: string): Promise<string>;
+  /** Mints config.faucet.amountUsdc to the wallet, plus SOL if it holds too little. */
+  mint(wallet: string): Promise<FaucetGrant>;
 }
 
 const idParams = z.object({ id: z.uuid() });
@@ -156,8 +161,16 @@ export function createApp({
       return c.json(body, 429, { "Retry-After": String(grant.retryAfterSec) });
     }
     try {
-      const signature = await faucet.mint(wallet.data.wallet);
-      const ok: FaucetResponse = { signature, amountUsdc: config.faucet.amountUsdc };
+      const result = await faucet.mint(wallet.data.wallet);
+      if (!result.ok) {
+        grant.release();
+        return fail(result.reason, 503);
+      }
+      const ok: FaucetResponse = {
+        signature: result.signature,
+        amountUsdc: config.faucet.amountUsdc,
+        amountSol: result.amountSol,
+      };
       return c.json(ok);
     } catch (error) {
       grant.release();

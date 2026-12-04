@@ -10,7 +10,10 @@ import {
   type Instruction,
   type TransactionSigner,
 } from "@solana/kit";
-import { getCreateAccountWithSeedInstruction } from "@solana-program/system";
+import {
+  getCreateAccountWithSeedInstruction,
+  getTransferSolInstruction,
+} from "@solana-program/system";
 import {
   findAssociatedTokenPda,
   getCreateAssociatedTokenIdempotentInstruction,
@@ -102,4 +105,13 @@ export async function mintUsdcInstructions(input: {
 /** Balance of an SPL token account from its raw data. */
 export function tokenAccountAmount(data: Uint8Array): bigint {
   return getTokenDecoder().decode(data).amount;
+}
+
+/** Moves `lamports` of SOL from the signer `from` to `to`. */
+export function transferSolInstruction(
+  from: TransactionSigner,
+  to: Address,
+  lamports: bigint,
+): Instruction {
+  return getTransferSolInstruction({ source: from, destination: to, amount: lamports });
 }

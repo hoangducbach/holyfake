@@ -66,6 +66,14 @@ export {
   vaultAddress,
 } from "./pda";
 export {
+  createLimitedRpc,
+  createLimiter,
+  type RpcLimits,
+  retryable,
+  retryDelayMs,
+  withRetry,
+} from "./rpc-limit";
+export {
   buildTransactionMessage,
   type SolanaRpc,
   sendInstructions,
@@ -79,6 +87,7 @@ export {
   mintUsdcInstructions,
   testUsdcMintAddress,
   tokenAccountAmount,
+  transferSolInstruction,
   USDC_DECIMALS,
 } from "./token";
 export { fromUsdc, hashBytes, toMicro, toUsd18 } from "./units";

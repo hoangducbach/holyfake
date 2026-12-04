@@ -18,6 +18,8 @@ export interface NewMarkets {
   p0DataHash: string;
   candles: Candle[];
   drafts: MarketDraft[];
+  /** Chain writes on: the market's account, already read back from the chain (one draft). */
+  onchain?: { address: string; mints: [string, string, string] };
 }
 
 export interface InsertedMarket extends MarketDraft {

@@ -16,6 +16,7 @@ import {
   associatedTokenAddress,
   type ConfigAccount,
   configAddress,
+  createLimitedRpc,
   createTestUsdcInstructions,
   decodeConfigAccount,
   feeVaultAddress,
@@ -31,13 +32,13 @@ import {
   toMicro,
 } from "@holyfake/client";
 import { config, EnvError, parseEnv, setupEnvSchema } from "@holyfake/config";
-import { type Address, address, createSolanaRpc } from "@solana/kit";
+import { type Address, address } from "@solana/kit";
 
 const say = (line: string) => console.log(line);
 
 async function main(): Promise<void> {
   const env = parseEnv(setupEnvSchema, process.env);
-  const rpc = createSolanaRpc(env.SOLANA_RPC_URL);
+  const rpc = createLimitedRpc(env.SOLANA_RPC_URL, config.chain.rpc);
   const programId = address(env.HOLYFAKE_PROGRAM_ID);
   const admin = await signerFromKeypairJson(env.ADMIN_KEYPAIR);
   // One key may hold both roles; a transaction then needs one signer, not two for one address.
