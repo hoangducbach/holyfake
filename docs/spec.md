@@ -149,3 +149,26 @@ Buying Δ of outcome i costs `C(q + Δ·eᵢ) − C(q)`; selling returns `C(q) �
 | TOUCH | not a mint; equal HOLD + FAKE in one transaction |
 | "Touched" label | from candle closes only; multi-pool price is a filter |
 | Number of open markets | capped by `market.maxOpenMarkets` |
+
+## 8. Program changes after the security review (4 Dec 2026)
+
+These override section 6 where they differ.
+
+| Area | Rule now |
+|---|---|
+| Trading window | `user_buy`, `user_sell` and `user_mint_set` need `open_ts ≤ now < close_ts`. `user_merge_set` is unchanged |
+| Market creation | `open_ts` at most 15 minutes ahead; `duration_sec` at most 24 hours; `k_bps` and `duration_sec` above zero |
+| Zero-value burns | A sell whose net return is 0 fails. A redeem in a voided market that would pay 0 fails. Losing tokens in a finalized market still burn for 0 |
+| Flag for review | On a proposed market, only inside the challenge period |
+| Admin override | Restarts the challenge period |
+| Admin void | Also allowed on a proposed market inside the challenge period |
+| `public_void_market` (new, anyone) | Voids a market still open at `close_ts + resolve_timeout_sec`, or under review for `review_timeout_sec`. Both timeouts are in Config, each between 1 hour and 30 days |
+| `admin_withdraw_fees` (new) | Moves the fee vault balance to the treasury |
+| `admin_sweep_market` (new) | For a finalized or voided market, moves `vault − liability` to the treasury and ends with the solvency check |
+| Solvency check | Before resolution `vault ≥ max(supply)`; finalized `vault ≥ winning supply`; voided `vault ≥ floor(Σ supplyᵢ · p_closeᵢ)` |
+| Accounts | Config adds `resolve_timeout_sec`, `review_timeout_sec`. Market adds `review_started_at` |
+| Events | Adds `MarketFlagged`, `MarketVoided`, `FeesWithdrawn`, `MarketSwept` |
+
+Lifecycle edges added: Open → Voided (timeout), Proposed → Voided (admin), Under review → Voided (timeout). Money leaves a vault through sell, merge, redeem and sweep only.
+
+Known limits of this devnet build are listed in `programs/README.md`. The largest: a voided market refunds at the spot price at close, which the last trader can move.

@@ -8,6 +8,12 @@ use crate::lmsr;
 use crate::solvency::require_solvent;
 use crate::state::*;
 
+/// open_ts is the next whole minute after the decision to open (spec section 2);
+/// 15 minutes leaves room for a slow transaction without allowing far-future markets.
+pub const MAX_OPEN_DELAY_SEC: i64 = 15 * 60;
+/// Spec durations are 1 h and 4 h; 24 h bounds a typo.
+pub const MAX_DURATION_SEC: u32 = 24 * 60 * 60;
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct CreateMarketArgs {
     pub token_mint: Pubkey,
@@ -98,7 +104,12 @@ pub(crate) fn resolver_create_market(ctx: Context<ResolverCreateMarket>, args: C
     let now = Clock::get()?.unix_timestamp;
     require!(args.open_ts >= now, HolyfakeError::OpenTsInPast);
     require!(
-        args.p0 > 0 && args.k > args.p0 && args.k_bps > 0 && args.duration_sec > 0,
+        args.open_ts - now <= MAX_OPEN_DELAY_SEC
+            && args.p0 > 0
+            && args.k > args.p0
+            && args.k_bps > 0
+            && args.duration_sec > 0
+            && args.duration_sec <= MAX_DURATION_SEC,
         HolyfakeError::InvalidMarketParams
     );
     require!(
@@ -128,6 +139,7 @@ pub(crate) fn resolver_create_market(ctx: Context<ResolverCreateMarket>, args: C
         b: args.b,
         q: [0; 3],
         p_close: [0; 3],
+        review_started_at: 0,
         bump: ctx.bumps.market,
         vault_bump: ctx.bumps.vault,
         mint_bumps: [ctx.bumps.mint_miss, ctx.bumps.mint_hold, ctx.bumps.mint_fake],

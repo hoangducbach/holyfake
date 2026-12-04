@@ -40,4 +40,9 @@ pub enum HolyfakeError {
     MathOverflow,
     #[msg("Vault holds less than the market owes")]
     Insolvent,
+    // New variants go last so existing error codes stay stable.
+    #[msg("Trading has not started: open_ts not reached")]
+    TradingNotOpen,
+    #[msg("The timeout that allows this has not passed")]
+    TimeoutNotReached,
 }

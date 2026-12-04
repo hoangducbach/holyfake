@@ -58,6 +58,34 @@ pub struct PublicFinalize<'info> {
     pub market: Box<Account<'info, Market>>,
 }
 
+/// Permissionless exit for a market nobody resolves. No signer besides the fee payer.
+#[derive(Accounts)]
+pub struct PublicVoid<'info> {
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(
+        mut,
+        seeds = [
+            MARKET_SEED,
+            market.token_mint.as_ref(),
+            &market.open_ts.to_le_bytes(),
+            &market.k_bps.to_le_bytes(),
+            &market.duration_sec.to_le_bytes(),
+        ],
+        bump = market.bump,
+    )]
+    pub market: Box<Account<'info, Market>>,
+}
+
+pub(crate) fn public_void_market(ctx: Context<PublicVoid>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let config = &ctx.accounts.config;
+    let market = &mut ctx.accounts.market;
+    market.public_void(now, config.resolve_timeout_sec, config.review_timeout_sec)?;
+    emit!(MarketVoided { market: market.key(), p_close: market.p_close });
+    Ok(())
+}
+
 fn record_settlement(market: &mut Market, settle_price: u128, settle_proof_hash: [u8; 32], by_admin: bool, key: Pubkey) {
     market.settle_price = settle_price;
     market.settle_proof_hash = settle_proof_hash;
@@ -103,15 +131,17 @@ pub(crate) fn admin_override_outcome(
 ) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let key = ctx.accounts.market.key();
+    let period = ctx.accounts.config.challenge_period_sec;
     let market = &mut ctx.accounts.market;
-    market.override_outcome(outcome, now)?;
+    market.override_outcome(outcome, now, period)?;
     record_settlement(market, settle_price, settle_proof_hash, true, key);
     Ok(())
 }
 
 pub(crate) fn admin_void_market(ctx: Context<AdminAction>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
     let market = &mut ctx.accounts.market;
-    market.void()?;
+    market.admin_void(now)?;
     emit!(MarketVoided { market: market.key(), p_close: market.p_close });
     Ok(())
 }

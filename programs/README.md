@@ -58,5 +58,23 @@ Program id: `2vi4V25TgC1Ri1bM63UYXixd8fahfz6GPR27e854TAJW` (in `lib.rs` and `Anc
 | 4 authorization and timing | `lifecycle.rs` (strangers, upgrade authority, close_ts, challenge period, substituted accounts) |
 | 5 settle algorithm | not here: it lives in the TypeScript resolver |
 | 6 compute units | `tests/tests/compute_units.rs`, results in `docs/measurements/` |
+| security review fixes (SEC-2, 3, 5, 7, 8) | `tests/tests/security.rs`; the random test also covers all six end paths, the sweep and the fee withdrawal |
+
+## Liveness and protocol funds
+
+- Trading (buy, sell, mint set) runs from `open_ts` to `close_ts`. `open_ts` may be at most 15 minutes ahead at creation, and a market lasts at most 24 hours.
+- A market nobody resolves can be voided by anyone at `close_ts + resolve_timeout_sec`. A market under review can be voided by anyone `review_timeout_sec` after it was flagged. Both timeouts are set in Config at init, each between 1 hour and 30 days.
+- The admin may void a proposed market during its challenge period. An admin override restarts the challenge period. The resolver cannot flag a proposal once its challenge period is over.
+- `admin_withdraw_fees` moves the fee vault to the treasury. `admin_sweep_market` moves `vault − liability` of a Finalized or Voided market to the treasury, so every holder who has not redeemed stays covered.
+
+## Known limits (devnet build)
+
+This build is for the devnet hackathon. Do not deploy it to mainnet as it is.
+
+- **SEC-1: void refunds use the spot price at close.** The last trader before `close_ts` can move `p_close`, and with it every refund of a voided market. The fix is a time-weighted price.
+- **SEC-4: Config cannot be changed.** There is no key rotation and no pause. One resolver key decides every outcome. The admin and the upgrade authority are single keys. The treasury is owned by the resolver key.
+- **SEC-6: the per-trade limit only guards against typing mistakes.** Anyone can split a trade. Buying through complete sets (mint, then sell the unwanted outcomes) pays a lower fee than a direct buy.
+- **SEC-9: no dependency or secret scanner has been run.** The upgrade-authority check in `admin_init_config` has only been tested against a ProgramData account that the test harness writes.
+- **SEC-10: deploy with the upgradeable loader v3 only.** Use plain `solana program deploy` or `anchor deploy`. Do not use program-v4 and do not pass `--final`: `admin_init_config` reads the upgrade authority from the v3 ProgramData account.
 
 Time travel uses LiteSVM's `Clock` sysvar (`Env::warp`). The upgrade authority that `admin_init_config` checks is written into the ProgramData account by the harness, because LiteSVM deploys with none.

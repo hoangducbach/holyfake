@@ -70,6 +70,18 @@ pub mod holyfake {
         instructions::resolve::admin_void_market(ctx)
     }
 
+    pub fn public_void_market(ctx: Context<PublicVoid>) -> Result<()> {
+        instructions::resolve::public_void_market(ctx)
+    }
+
+    pub fn admin_withdraw_fees(ctx: Context<AdminWithdrawFees>) -> Result<()> {
+        instructions::treasury::admin_withdraw_fees(ctx)
+    }
+
+    pub fn admin_sweep_market(ctx: Context<AdminSweepMarket>) -> Result<()> {
+        instructions::treasury::admin_sweep_market(ctx)
+    }
+
     pub fn public_finalize_market(ctx: Context<PublicFinalize>) -> Result<()> {
         instructions::resolve::public_finalize_market(ctx)
     }

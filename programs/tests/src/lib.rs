@@ -22,6 +22,9 @@ pub use holyfake::error::HolyfakeError;
 
 pub const T0: i64 = 1_800_000_000;
 pub const USDC: u64 = 1_000_000;
+/// Timeouts the tests configure: 1 day to void an unresolved market, 2 days for review.
+pub const RESOLVE_TIMEOUT: i64 = 86_400;
+pub const REVIEW_TIMEOUT: i64 = 172_800;
 
 pub fn program_id() -> Pubkey {
     holyfake::ID
@@ -101,11 +104,19 @@ pub struct ConfigParams {
     pub fee_bps: u16,
     pub challenge_period_sec: i64,
     pub max_trade_amount: u64,
+    pub resolve_timeout_sec: i64,
+    pub review_timeout_sec: i64,
 }
 
 impl Default for ConfigParams {
     fn default() -> Self {
-        Self { fee_bps: 100, challenge_period_sec: 300, max_trade_amount: 1_000_000 * USDC }
+        Self {
+            fee_bps: 100,
+            challenge_period_sec: 300,
+            max_trade_amount: 1_000_000 * USDC,
+            resolve_timeout_sec: RESOLVE_TIMEOUT,
+            review_timeout_sec: REVIEW_TIMEOUT,
+        }
     }
 }
 
@@ -294,6 +305,8 @@ impl Env {
                     fee_bps: p.fee_bps,
                     challenge_period_sec: p.challenge_period_sec,
                     max_trade_amount: p.max_trade_amount,
+                    resolve_timeout_sec: p.resolve_timeout_sec,
+                    review_timeout_sec: p.review_timeout_sec,
                 },
             }
             .data(),
@@ -491,6 +504,54 @@ impl Env {
     pub fn void(&mut self, mk: &MarketKeys) -> TransactionResult {
         let admin = self.admin.insecure_clone();
         self.void_as(&admin, mk)
+    }
+
+    /// Anyone may call it; `payer` signs only as fee payer.
+    pub fn public_void(&mut self, payer: &Keypair, mk: &MarketKeys) -> TransactionResult {
+        let ix = Instruction {
+            program_id: holyfake::ID,
+            accounts: holyfake::accounts::PublicVoid { config: self.config, market: mk.market }
+                .to_account_metas(None),
+            data: holyfake::instruction::PublicVoidMarket {}.data(),
+        };
+        self.send(ix, &[payer])
+    }
+
+    pub fn withdraw_fees_as(&mut self, signer: &Keypair) -> TransactionResult {
+        let ix = Instruction {
+            program_id: holyfake::ID,
+            accounts: holyfake::accounts::AdminWithdrawFees {
+                admin: signer.pubkey(),
+                config: self.config,
+                fee_vault: self.fee_vault,
+                treasury: self.treasury,
+                token_program: spl_token::ID,
+            }
+            .to_account_metas(None),
+            data: holyfake::instruction::AdminWithdrawFees {}.data(),
+        };
+        self.send(ix, &[signer])
+    }
+
+    pub fn sweep_as(&mut self, signer: &Keypair, mk: &MarketKeys) -> TransactionResult {
+        let ix = Instruction {
+            program_id: holyfake::ID,
+            accounts: holyfake::accounts::AdminSweepMarket {
+                admin: signer.pubkey(),
+                config: self.config,
+                market: Self::market_tokens(mk),
+                treasury: self.treasury,
+            }
+            .to_account_metas(None),
+            data: holyfake::instruction::AdminSweepMarket {}.data(),
+        };
+        self.send(ix, &[signer])
+    }
+
+    /// What the solvency check says the market still owes, from the ledger.
+    pub fn liability(&self, mk: &MarketKeys) -> u64 {
+        let m = self.market(mk);
+        holyfake::solvency::liability(&m.state, self.supplies(mk), &m.p_close).unwrap()
     }
 
     /// Anyone may finalize; `payer` signs only as fee payer.

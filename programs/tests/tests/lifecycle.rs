@@ -131,7 +131,7 @@ fn admin_override_inside_the_challenge_period_changes_the_payout() {
     let admin = env.admin.insecure_clone();
     expect_ok(&env.override_as(&admin, &mk, Outcome::Fake));
     let end = challenge_end(&env, &mk);
-    assert_eq!(end, close + 10 + 300, "override keeps the deadline set at proposal");
+    assert_eq!(end, close + 10 + 300, "the override at close + 10 starts a fresh challenge period");
     env.warp(end);
     expect_custom(&env.override_as(&admin, &mk, Outcome::Miss), code(ChallengePeriodOver));
     expect_ok(&env.finalize(&stranger, &mk));

@@ -42,6 +42,11 @@ pub(crate) fn user_redeem(ctx: Context<UserRedeem>, outcome: Outcome, amount: u6
         HolyfakeError::InvalidMarketParams
     );
     let paid = payout(&a.market.market.state, &a.market.market.p_close, outcome, amount)?;
+    // A losing token of a finalized market burns for 0 by design. In a voided
+    // market a 0 payout means dust (or a price that rounded to 0): refuse to burn.
+    if a.market.market.state == MarketState::Voided {
+        require!(paid > 0, HolyfakeError::ZeroAmount);
+    }
 
     a.market.burn(outcome, &a.user_outcome, &a.user, amount)?;
     a.market.pay_out(&a.user_usdc, paid)?;

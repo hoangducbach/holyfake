@@ -23,7 +23,7 @@ fn token_program_name(env: &Env) -> &'static str {
 }
 
 fn setup(b: u64, classic: bool) -> (Env, MarketKeys, User) {
-    let params = ConfigParams { fee_bps: 100, challenge_period_sec: 300, max_trade_amount: u64::MAX / 4 };
+    let params = ConfigParams { fee_bps: 100, challenge_period_sec: 300, max_trade_amount: u64::MAX / 4, ..Default::default() };
     let mut env = Env::new_with(params, classic);
     let mk = env.create_market(b);
     let u = env.user(&mk, u64::MAX / 4);
@@ -34,6 +34,18 @@ fn setup(b: u64, classic: bool) -> (Env, MarketKeys, User) {
 fn measure(env: &mut Env, mk: &MarketKeys, u: &User, o: Outcome, amount: u64, label: &str) -> (u64, u64) {
     let q = env.market(mk).q;
     let buy = expect_ok(&env.buy(mk, u, o, amount, u64::MAX));
+    let m = env.market(mk);
+    let (gross, _) = lmsr::sell(&m.q, m.b, o as usize, amount).unwrap();
+    if gross - (gross as u128 * 100).div_ceil(10_000) as u64 == 0 {
+        // Worth 0 after rounding: the program refuses such a sell (SEC-7).
+        expect_custom(&env.sell(mk, u, o, amount, 0), code(HolyfakeError::ZeroAmount));
+        println!(
+            "CU | {} | {label} | b={} | q={q:?} | {o:?} x {amount} | buy {buy} | sell refused: worth 0",
+            token_program_name(env),
+            m.b
+        );
+        return (buy, 0);
+    }
     let sell = expect_ok(&env.sell(mk, u, o, amount, 0));
     println!(
         "CU | {} | {label} | b={} | q={q:?} | {o:?} x {amount} | buy {buy} | sell {sell}",

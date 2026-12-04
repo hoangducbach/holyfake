@@ -37,11 +37,13 @@ impl Outcome {
 /// Market lifecycle. Each variant carries only what is valid in that state.
 ///
 /// ```text
-/// Open ──(close_ts passed)──> Proposed ──(challenge over)──> Finalized
-///   │                          │   ▲
-///   │                          ▼   │ (resolver proposes again)
-///   └──(close_ts passed)──> UnderReview ──(admin)──> Voided
+/// Open ──(close_ts passed)──> Proposed ──(challenge over, anyone)──> Finalized
+///   │                          │   ▲   └──(admin, inside challenge)──> Voided
+///   │   (flag, inside challenge) ▼ │ (resolver proposes again)
+///   ├──(close_ts passed)──> UnderReview ──(admin, or anyone after review timeout)──> Voided
+///   └──(anyone, close_ts + resolve timeout)──> Voided
 /// ```
+/// An admin override keeps the state Proposed and restarts the challenge period.
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq, InitSpace)]
 pub enum MarketState {
     Open,
@@ -63,6 +65,10 @@ pub struct Config {
     pub challenge_period_sec: i64,
     /// Largest outcome-token amount (base units) one buy or sell may move.
     pub max_trade_amount: u64,
+    /// Anyone may void a market still Open this long after close_ts.
+    pub resolve_timeout_sec: i64,
+    /// Anyone may void a market UnderReview this long after it was flagged.
+    pub review_timeout_sec: i64,
     pub bump: u8,
     pub fee_vault_bump: u8,
 }
@@ -91,14 +97,18 @@ pub struct Market {
     pub q: [i64; 3],
     /// Prices frozen when the market leaves `Open`, Q64.64, Σ ≤ 1.
     pub p_close: [u128; 3],
+    /// When the market last entered UnderReview; 0 if never.
+    pub review_started_at: i64,
     pub bump: u8,
     pub vault_bump: u8,
     pub mint_bumps: [u8; 3],
 }
 
 impl Market {
+    /// Trading window: Open, and open_ts <= now < close_ts.
     pub fn require_trading(&self, now: i64) -> Result<()> {
         require!(self.state == MarketState::Open, HolyfakeError::MarketNotOpen);
+        require!(now >= self.open_ts, HolyfakeError::TradingNotOpen);
         require!(now < self.close_ts, HolyfakeError::TradingClosed);
         Ok(())
     }
@@ -110,6 +120,10 @@ impl Market {
         Ok(())
     }
 
+    fn challenge_end(now: i64, challenge_period_sec: i64) -> Result<i64> {
+        Ok(now.checked_add(challenge_period_sec).ok_or(HolyfakeError::MathOverflow)?)
+    }
+
     /// Open (after close) or UnderReview → Proposed.
     pub fn propose(&mut self, outcome: Outcome, now: i64, challenge_period_sec: i64) -> Result<()> {
         match self.state {
@@ -117,28 +131,31 @@ impl Market {
             MarketState::UnderReview => {}
             _ => return err!(HolyfakeError::InvalidTransition),
         }
-        let challenge_ends_at = now
-            .checked_add(challenge_period_sec)
-            .ok_or(HolyfakeError::MathOverflow)?;
+        let challenge_ends_at = Self::challenge_end(now, challenge_period_sec)?;
         self.state = MarketState::Proposed { outcome, challenge_ends_at };
         Ok(())
     }
 
-    /// Open (after close) or Proposed → UnderReview.
+    /// Open (after close), or Proposed inside its challenge period → UnderReview.
     pub fn flag_review(&mut self, now: i64) -> Result<()> {
         match self.state {
             MarketState::Open => self.leave_open(now)?,
-            MarketState::Proposed { .. } => {}
+            MarketState::Proposed { challenge_ends_at, .. } if now < challenge_ends_at => {}
+            MarketState::Proposed { .. } => return err!(HolyfakeError::ChallengePeriodOver),
             _ => return err!(HolyfakeError::InvalidTransition),
         }
         self.state = MarketState::UnderReview;
+        self.review_started_at = now;
         Ok(())
     }
 
-    /// Proposed → Proposed with a new outcome, only inside the challenge period.
-    pub fn override_outcome(&mut self, outcome: Outcome, now: i64) -> Result<()> {
+    /// Proposed → Proposed with a new outcome, only inside the challenge
+    /// period. The challenge period starts again, so the new outcome can be
+    /// challenged for as long as a fresh proposal.
+    pub fn override_outcome(&mut self, outcome: Outcome, now: i64, challenge_period_sec: i64) -> Result<()> {
         match self.state {
             MarketState::Proposed { challenge_ends_at, .. } if now < challenge_ends_at => {
+                let challenge_ends_at = Self::challenge_end(now, challenge_period_sec)?;
                 self.state = MarketState::Proposed { outcome, challenge_ends_at };
                 Ok(())
             }
@@ -147,9 +164,35 @@ impl Market {
         }
     }
 
-    /// UnderReview → Voided.
-    pub fn void(&mut self) -> Result<()> {
-        require!(self.state == MarketState::UnderReview, HolyfakeError::InvalidTransition);
+    /// Admin: UnderReview, or Proposed inside its challenge period → Voided.
+    /// p_close was frozen when the market left Open.
+    pub fn admin_void(&mut self, now: i64) -> Result<()> {
+        match self.state {
+            MarketState::UnderReview => {}
+            MarketState::Proposed { challenge_ends_at, .. } if now < challenge_ends_at => {}
+            MarketState::Proposed { .. } => return err!(HolyfakeError::ChallengePeriodOver),
+            _ => return err!(HolyfakeError::InvalidTransition),
+        }
+        self.state = MarketState::Voided;
+        Ok(())
+    }
+
+    /// Anyone: Open at close_ts + resolve timeout (freezes p_close first, like
+    /// every exit from Open), or UnderReview for the review timeout → Voided.
+    pub fn public_void(&mut self, now: i64, resolve_timeout_sec: i64, review_timeout_sec: i64) -> Result<()> {
+        let since = |start: i64, timeout: i64| -> Result<bool> {
+            Ok(now >= start.checked_add(timeout).ok_or(HolyfakeError::MathOverflow)?)
+        };
+        match self.state {
+            MarketState::Open => {
+                require!(since(self.close_ts, resolve_timeout_sec)?, HolyfakeError::TimeoutNotReached);
+                self.leave_open(now)?;
+            }
+            MarketState::UnderReview => {
+                require!(since(self.review_started_at, review_timeout_sec)?, HolyfakeError::TimeoutNotReached);
+            }
+            _ => return err!(HolyfakeError::InvalidTransition),
+        }
         self.state = MarketState::Voided;
         Ok(())
     }

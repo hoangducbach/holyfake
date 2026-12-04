@@ -66,6 +66,23 @@ pub struct MarketFinalized {
     pub outcome: Outcome,
 }
 
+/// Fees moved from the fee vault to the treasury.
+#[event]
+pub struct FeesWithdrawn {
+    pub treasury: Pubkey,
+    pub amount: u64,
+}
+
+/// Surplus moved from a resolved market's vault to the treasury.
+#[event]
+pub struct MarketSwept {
+    pub market: Pubkey,
+    pub treasury: Pubkey,
+    pub amount: u64,
+    /// What the vault still holds for token holders.
+    pub liability: u64,
+}
+
 #[event]
 pub struct Redeemed {
     pub market: Pubkey,

@@ -82,6 +82,8 @@ pub(crate) fn user_sell(ctx: Context<UserTrade>, outcome: Outcome, amount: u64, 
         .map_err(|_| HolyfakeError::MathOverflow)?;
     let fee = a.fee(gross)?;
     let net = gross.checked_sub(fee).ok_or(HolyfakeError::MathOverflow)?;
+    // Never burn tokens for nothing: dust sells (gross 0, or all of it fee) fail.
+    require!(net > 0, HolyfakeError::ZeroAmount);
     require!(net >= min_return, HolyfakeError::SlippageReturn);
 
     a.market.burn(outcome, &a.user_outcome, &a.user, amount)?;
