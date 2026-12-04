@@ -1,0 +1,29 @@
+# LiteSVM tests for the holyfake program. A separate workspace so that
+# `anchor build` (and its IDL step) never compiles LiteSVM.
+# Needs the SBF build first: scripts/test.sh runs both.
+[package]
+name = "holyfake-svm-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+holyfake = { path = "../programs/holyfake", features = ["no-entrypoint"] }
+anchor-lang = { version = "=1.2.2", default-features = false, features = ["solana-v4"] }
+anchor-spl = { version = "=1.2.2", default-features = false, features = ["token", "token_2022", "token_2022_extensions", "solana-v4"] }
+litesvm = "=0.18.3"
+agave-feature-set = "~4.3.2"
+solana-account = "4.3"
+solana-clock = "3.2"
+solana-keypair = "3.1"
+solana-signer = "3.0"
+solana-transaction = "4.1"
+
+[profile.dev]
+debug = false
+incremental = false
+
+[profile.dev.package."*"]
+opt-level = 2

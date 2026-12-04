@@ -1,0 +1,27 @@
+[package]
+name = "holyfake"
+version = "0.1.0"
+description = "Holyfake prediction markets"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "holyfake"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+# The solana-v4 crate cohort: the one Solana CLI 4.x and LiteSVM 0.18 use.
+# token_2022 and token_2022_extensions are needed by the code that the
+# `mint::` / `token::` init constraints expand to, even for classic SPL Token.
+anchor-lang = { version = "=1.2.2", default-features = false, features = ["solana-v4"] }
+anchor-spl = { version = "=1.2.2", default-features = false, features = ["token", "token_2022", "token_2022_extensions", "solana-v4"] }
+
+[dev-dependencies]
+num-bigint = "0.4"
