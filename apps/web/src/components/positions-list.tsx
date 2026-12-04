@@ -1,20 +1,30 @@
 "use client";
 
-import { Button, buttonVariants, Card, Chip, Table } from "@heroui/react";
-import { CircleAlert, CircleCheck, CircleX, HandCoins, Hourglass } from "lucide-react";
+import { buttonVariants, Card, Chip, Table } from "@heroui/react";
+import { CircleAlert, CircleCheck, CircleX, Hourglass } from "lucide-react";
 import NextLink from "next/link";
 import { labels } from "@/data/labels";
-import type { Market, Position } from "@/data/types";
-import { formatTimeLeft, formatUsdc } from "@/lib/format";
+import type { Market, MarketChain, Outcome } from "@/data/types";
+import { formatTokens, formatUsdcExact } from "@/lib/amounts";
+import { formatTimeLeft } from "@/lib/format";
 import { targetParts } from "@/lib/market";
 import type { PositionStatus } from "@/lib/positions";
 import { useNow } from "@/lib/use-now";
+import { ClaimButton } from "./claim";
 import { TokenAvatar } from "./market-bits";
 import { OutcomeChip } from "./outcome";
 import { ShareButton } from "./share-button";
 import { useClock } from "./time";
 
-export type PositionRow = { position: Position; market: Market; status: PositionStatus };
+export type PositionRow = {
+  market: Market & { chain: MarketChain };
+  outcome: Outcome;
+  /** Outcome tokens held, micro-tokens; each pays 1 USDC if it wins. */
+  shares: bigint;
+  status: PositionStatus;
+};
+
+const rowKey = (row: PositionRow) => `${row.market.id}:${row.outcome}`;
 
 function StatusChip({ status }: { status: PositionStatus }) {
   const clock = useClock();
@@ -38,6 +48,13 @@ function StatusChip({ status }: { status: PositionStatus }) {
               ? labels.positions.statusOpenNoTime
               : labels.positions.statusOpen(formatTimeLeft(status.closeTs - now))}
           </Chip.Label>
+        </Chip>
+      );
+    case "closed":
+      return (
+        <Chip variant="secondary">
+          <Hourglass aria-hidden className="size-4" />
+          <Chip.Label>{labels.positions.statusClosed}</Chip.Label>
         </Chip>
       );
     case "challenge":
@@ -67,25 +84,19 @@ function StatusChip({ status }: { status: PositionStatus }) {
 }
 
 function Action({ row, fullWidth = false }: { row: PositionRow; fullWidth?: boolean }) {
-  const { status, market, position } = row;
+  const { status, market, outcome, shares } = row;
   if (status.kind === "claimable") {
-    const wonFake =
-      market.state === "finalized" &&
-      market.settlement.outcome === "fake" &&
-      position.outcome === "fake";
     return (
       <div className={`flex gap-2 ${fullWidth ? "flex-col" : "justify-end"}`}>
-        <Button fullWidth={fullWidth} size="lg" variant="primary">
-          <HandCoins aria-hidden className="size-4" />
-          {labels.result.claimAmount(formatUsdc(status.amount))}
-        </Button>
-        {wonFake ? (
-          <ShareButton
-            amount={status.amount}
-            fullWidth={fullWidth}
-            market={market}
-            position={position}
-          />
+        <ClaimButton
+          chain={market.chain}
+          fullWidth={fullWidth}
+          outcome={outcome}
+          shares={shares}
+          status={status}
+        />
+        {!status.refund && outcome === "fake" ? (
+          <ShareButton amount={status.amount} fullWidth={fullWidth} market={market} />
         ) : null}
       </div>
     );
@@ -120,10 +131,6 @@ function MarketName({ market }: { market: Market }) {
   );
 }
 
-function payIfRight(row: PositionRow): string {
-  return formatUsdc(row.position.shares);
-}
-
 export function PositionsTable({ rows }: { rows: PositionRow[] }) {
   return (
     <Table>
@@ -132,22 +139,22 @@ export function PositionsTable({ rows }: { rows: PositionRow[] }) {
           <Table.Header>
             <Table.Column isRowHeader>{labels.positions.colMarket}</Table.Column>
             <Table.Column>{labels.positions.colPick}</Table.Column>
-            <Table.Column>{labels.positions.colPaid}</Table.Column>
+            <Table.Column>{labels.positions.colTokens}</Table.Column>
             <Table.Column>{labels.positions.colPays}</Table.Column>
             <Table.Column>{labels.positions.colStatus}</Table.Column>
             <Table.Column className="text-right">{labels.positions.colAction}</Table.Column>
           </Table.Header>
           <Table.Body>
             {rows.map((row) => (
-              <Table.Row key={row.position.marketId} id={row.position.marketId}>
+              <Table.Row key={rowKey(row)} id={rowKey(row)}>
                 <Table.Cell>
                   <MarketName market={row.market} />
                 </Table.Cell>
                 <Table.Cell>
-                  <OutcomeChip pick={row.position.outcome} size="sm" />
+                  <OutcomeChip pick={row.outcome} size="sm" />
                 </Table.Cell>
-                <Table.Cell className="tabular-nums">{formatUsdc(row.position.cost)}</Table.Cell>
-                <Table.Cell className="tabular-nums">{payIfRight(row)}</Table.Cell>
+                <Table.Cell className="tabular-nums">{formatTokens(row.shares)}</Table.Cell>
+                <Table.Cell className="tabular-nums">{formatUsdcExact(row.shares)}</Table.Cell>
                 <Table.Cell>
                   <StatusChip status={row.status} />
                 </Table.Cell>
@@ -167,21 +174,21 @@ export function PositionCards({ rows }: { rows: PositionRow[] }) {
   return (
     <ul className="flex flex-col gap-4">
       {rows.map((row) => (
-        <li key={row.position.marketId}>
+        <li key={rowKey(row)}>
           <Card className="gap-4">
             <Card.Header className="flex-row items-center justify-between gap-2">
               <MarketName market={row.market} />
-              <OutcomeChip pick={row.position.outcome} size="sm" />
+              <OutcomeChip pick={row.outcome} size="sm" />
             </Card.Header>
             <Card.Content className="gap-4">
               <dl className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
-                  <dt className="text-sm text-muted">{labels.positions.colPaid}</dt>
-                  <dd className="font-medium tabular-nums">{formatUsdc(row.position.cost)}</dd>
+                  <dt className="text-sm text-muted">{labels.positions.colTokens}</dt>
+                  <dd className="font-medium tabular-nums">{formatTokens(row.shares)}</dd>
                 </div>
                 <div className="flex flex-col gap-1">
                   <dt className="text-sm text-muted">{labels.positions.colPays}</dt>
-                  <dd className="font-medium tabular-nums">{payIfRight(row)}</dd>
+                  <dd className="font-medium tabular-nums">{formatUsdcExact(row.shares)}</dd>
                 </div>
               </dl>
               <StatusChip status={row.status} />

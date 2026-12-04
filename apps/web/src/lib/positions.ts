@@ -1,38 +1,59 @@
-import type { Market, Position } from "@/data/types";
+import type { MarketStatus } from "@holyfake/client";
+import type { Outcome } from "@/data/types";
+import { outcomeIndex } from "./trade";
 
-/** Where a position stands, derived from its market's state. */
+/** What a position's status needs from the Market account on chain. */
+export interface ChainMarket {
+  state: MarketStatus;
+  closeTs: number;
+  /** Prices frozen at close, Q64.64, MISS, HOLD, FAKE. */
+  pClose: readonly [bigint, bigint, bigint];
+}
+
+/** Where one held outcome stands. Amounts are micro-USDC. */
 export type PositionStatus =
   | { kind: "open"; closeTs: number }
+  /** Trading is over and there is no result yet. */
+  | { kind: "closed" }
   | { kind: "challenge"; claimsOpenTs: number; winning: boolean }
   | { kind: "review" }
-  | { kind: "claimable"; amount: number; refund: boolean }
+  /** `finalize`: the challenge period is over but nobody has finalized; the claim does it first. */
+  | { kind: "claimable"; amount: bigint; refund: boolean; finalize: boolean }
   | { kind: "lost" };
 
-export function positionStatus(position: Position, market: Market): PositionStatus {
-  const shares = Number(position.shares);
-  switch (market.state) {
-    // Positions are mock data and never sit on a closed market; this keeps the switch complete.
-    case "closed":
+export function positionStatus(
+  market: ChainMarket,
+  outcome: Outcome,
+  shares: bigint,
+  now: number,
+): PositionStatus {
+  const index = outcomeIndex[outcome];
+  const { state } = market;
+  switch (state.kind) {
     case "open":
-      return { kind: "open", closeTs: market.closeTs };
-    case "proposed":
-      return {
-        kind: "challenge",
-        claimsOpenTs: market.settlement.claimsOpenTs,
-        winning: market.settlement.outcome === position.outcome,
-      };
-    case "under_review":
+      return now < market.closeTs ? { kind: "open", closeTs: market.closeTs } : { kind: "closed" };
+    case "proposed": {
+      const winning = state.outcome === index;
+      if (now < state.challengeEndsAt) {
+        return { kind: "challenge", claimsOpenTs: state.challengeEndsAt, winning };
+      }
+      return winning
+        ? { kind: "claimable", amount: shares, refund: false, finalize: true }
+        : { kind: "lost" };
+    }
+    case "underReview":
       return { kind: "review" };
     case "finalized":
-      return market.settlement.outcome === position.outcome
-        ? { kind: "claimable", amount: shares, refund: false }
+      return state.outcome === index
+        ? { kind: "claimable", amount: shares, refund: false, finalize: false }
         : { kind: "lost" };
-    case "voided":
-      return {
-        kind: "claimable",
-        amount: Math.floor(shares * Number(market.closingPrices[position.outcome]) * 1e6) / 1e6,
-        refund: true,
-      };
+    case "voided": {
+      // The program pays floor(amount · p_close / 2^64) and refuses a refund of 0.
+      const amount = (shares * market.pClose[index]) >> 64n;
+      return amount > 0n
+        ? { kind: "claimable", amount, refund: true, finalize: false }
+        : { kind: "lost" };
+    }
   }
 }
 
@@ -44,25 +65,33 @@ export function positionGroup(status: PositionStatus): PositionGroup {
   return "waiting";
 }
 
-export function summarize(rows: Array<{ position: Position; status: PositionStatus }>) {
-  let claimable = 0;
-  let claimableCount = 0;
-  let waiting = 0;
-  let waitingCount = 0;
-  let lost = 0;
-  let lostCount = 0;
-  for (const { position, status } of rows) {
+type SummaryRow = { marketId: string; shares: bigint; status: PositionStatus };
+
+/** Totals for the positions page. A running market pays at most its largest holding. */
+export function summarize(rows: readonly SummaryRow[]) {
+  let claimable = 0n;
+  const claimableMarkets = new Set<string>();
+  const waitingByMarket = new Map<string, bigint>();
+  const lostMarkets = new Set<string>();
+  for (const { marketId, shares, status } of rows) {
     const group = positionGroup(status);
-    if (group === "claimable" && status.kind === "claimable") {
+    if (status.kind === "claimable") {
       claimable += status.amount;
-      claimableCount++;
+      claimableMarkets.add(marketId);
     } else if (group === "waiting") {
-      waiting += Number(position.cost);
-      waitingCount++;
+      const prev = waitingByMarket.get(marketId) ?? 0n;
+      waitingByMarket.set(marketId, shares > prev ? shares : prev);
     } else {
-      lost += Number(position.cost);
-      lostCount++;
+      lostMarkets.add(marketId);
     }
   }
-  return { claimable, claimableCount, waiting, waitingCount, lost, lostCount };
+  let waiting = 0n;
+  for (const v of waitingByMarket.values()) waiting += v;
+  return {
+    claimable,
+    claimableCount: claimableMarkets.size,
+    waiting,
+    waitingCount: waitingByMarket.size,
+    lostCount: lostMarkets.size,
+  };
 }

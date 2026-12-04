@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
-  transpilePackages: ["@holyfake/core"],
+  transpilePackages: ["@holyfake/core", "@holyfake/client"],
 };
 
 export default config;

@@ -1,7 +1,6 @@
-import { Button } from "@heroui/react";
-import { Wallet } from "lucide-react";
 import NextLink from "next/link";
 import { labels } from "@/data/labels";
+import { WalletButton } from "../wallet/wallet-button";
 import { MainNav } from "./main-nav";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -18,10 +17,7 @@ export function SiteHeader() {
         <MainNav className="order-last w-full sm:order-none sm:w-auto" />
         <div className="ml-auto flex items-center gap-4">
           <ThemeSwitch />
-          <Button size="lg" variant="primary">
-            <Wallet aria-hidden className="size-4" />
-            {labels.shell.connectWallet}
-          </Button>
+          <WalletButton />
         </div>
       </div>
     </header>

@@ -35,21 +35,24 @@ interface MarketBase {
   prices: OutcomePrices;
   /** Fake price ÷ Pumped price (Real + Fake), 0 to 1. Null when both are zero. */
   dumpChance: string | null;
+  /** Where the market trades on chain. Null when it has no on-chain account (yet). */
+  chain: MarketChain | null;
 }
 
-/**
- * What anyone can check about a result. Only the proof file and its hash come from the API; the
- * chain fields exist on mock data until the program is live.
- */
+/** The on-chain addresses of a market, as the API reports them. */
+export interface MarketChain {
+  address: string;
+  programId: string;
+  usdcMint: string;
+  mints: Record<Outcome, string>;
+}
+
+/** What anyone can check about a result. */
 export interface Proof {
   proofUrl: string | null;
   proofHash: string | null;
-  openProofHash?: string;
-  candlesUrl?: string;
   programId?: string;
   marketAddress?: string;
-  vaultAddress?: string;
-  proposeTx?: string;
 }
 
 export interface Settlement {
@@ -82,22 +85,4 @@ export interface Candle {
   l: string;
   c: string;
   v: string;
-}
-
-export interface Position {
-  marketId: string;
-  outcome: Outcome;
-  /** Outcome tokens held; each pays 1 USDC if it wins. */
-  shares: string;
-  /** USDC paid in total. */
-  cost: string;
-  /** Average price paid per token, 0 to 1. */
-  avgPrice: string;
-}
-
-export interface ProtocolConfig {
-  feeBps: number;
-  maxTradeUsdc: number;
-  /** LMSR liquidity, used to preview a buy. */
-  liquidityB: string;
 }

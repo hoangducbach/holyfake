@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Alert,
   Button,
   Card,
   Description,
@@ -11,125 +12,252 @@ import {
   Radio,
   RadioGroup,
   Separator,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
 } from "@heroui/react";
+import { buyInstructions, buyPumpedInstructions } from "@holyfake/client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { address } from "@solana/kit";
 import { Wallet } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { labels } from "@/data/labels";
-import type { OutcomePrices, Pick } from "@/data/types";
-import { formatCents, formatUsdc } from "@/lib/format";
-import { pickOrder } from "@/lib/market";
-import { pickPrice, quoteBuy } from "@/lib/quote";
+import type { MarketChain, OutcomePrices, Pick } from "@/data/types";
+import { formatTokens, formatUsdcExact, toMicroAmount } from "@/lib/amounts";
+import type { MarketRead } from "@/lib/chain";
+import { useMarketRead, useWalletRead } from "@/lib/chain-queries";
+import { formatCents } from "@/lib/format";
+import { pickOrder, pickPrice } from "@/lib/market";
+import {
+  type BuyPlan,
+  DEFAULT_SLIPPAGE_BPS,
+  planBuy,
+  requote,
+  SLIPPAGE_CHOICES_BPS,
+} from "@/lib/trade";
+import type { FailureKind } from "@/lib/tx-errors";
 import { InfoTip } from "./info-tip";
 import { OutcomeIcon } from "./outcome";
 import { ResponsiveDialog } from "./responsive-dialog";
-
-type Props = {
-  prices: OutcomePrices;
-  liquidityB: string;
-  feeBps: number;
-  maxTradeUsdc: number;
-  walletConnected: boolean;
-};
+import { TxFailureAlert } from "./wallet/tx-failure-alert";
+import { toastSent, useTransaction } from "./wallet/use-transaction";
+import { useWallet } from "./wallet/wallet-provider";
 
 const FORM_ID = "buy-form";
 
-function buySchema(max: number) {
-  return z.object({
-    pick: z.enum(["miss", "hold", "fake", "touch"]),
-    amount: z
-      .number({ error: labels.buy.errorRequired })
-      .min(1, { error: labels.buy.errorMin })
-      .max(max, { error: labels.buy.errorMax(formatUsdc(max)) }),
-  });
+const buySchema = z.object({
+  pick: z.enum(["miss", "hold", "fake", "touch"]),
+  amount: z.number({ error: labels.buy.errorRequired }).min(1, { error: labels.buy.errorMin }),
+});
+
+type BuyForm = z.infer<typeof buySchema>;
+const defaultValues: BuyForm = { pick: "fake", amount: 10 };
+
+const lmsrState = (read: MarketRead) => ({
+  q: read.account.q,
+  b: read.account.b,
+  feeBps: read.feeBps,
+});
+
+function PriceRows({ prices, onBuy }: { prices: OutcomePrices; onBuy?: (p: Pick) => void }) {
+  return (
+    <ul className="flex flex-col">
+      {pickOrder.map((p, i) => (
+        <li key={p} className="flex flex-col">
+          {i > 0 ? <Separator /> : null}
+          <div className="flex min-h-14 items-center gap-3 py-3">
+            <OutcomeIcon className="size-5" pick={p} />
+            <div className="flex min-w-0 flex-1 items-center gap-1">
+              <span className="truncate">{labels.outcome.name(p)}</span>
+              <InfoTip label={labels.outcome.about(p)}>{labels.outcome.pays(p)}</InfoTip>
+            </div>
+            <span className="text-lg font-semibold tabular-nums">
+              {formatCents(pickPrice(prices, p))}
+            </span>
+            {onBuy ? (
+              <Button
+                aria-label={labels.outcome.buy(p)}
+                className="shrink-0"
+                size="lg"
+                variant={p === "touch" ? "secondary" : "tertiary"}
+                onPress={() => onBuy(p)}
+              >
+                {labels.outcome.buyShort}
+              </Button>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-type BuyForm = z.infer<ReturnType<typeof buySchema>>;
-const defaultValues: BuyForm = { pick: "fake", amount: 25 };
-
 /** The outcomes with their prices, one buy button each, and the buy dialog they open. */
-export function BuyPanel({ prices, liquidityB, feeBps, maxTradeUsdc, walletConnected }: Props) {
-  const [isOpen, setOpen] = useState(false);
-  const {
-    control,
-    handleSubmit,
-    setValue,
-    formState: { errors },
-  } = useForm<BuyForm>({
-    resolver: zodResolver(buySchema(maxTradeUsdc)),
-    mode: "onTouched",
-    defaultValues,
-  });
-  const pick = useWatch({ control, name: "pick" });
-  const amount = useWatch({ control, name: "amount" });
-  const quote = quoteBuy({
-    prices,
-    b: Number(liquidityB),
-    feeBps,
-    pick,
-    // No quote for an amount that cannot be bought.
-    amountUsdc: errors.amount ? 0 : (amount ?? 0),
-  });
-
-  const openFor = (p: Pick) => {
-    setValue("pick", p);
-    setOpen(true);
-  };
-
-  const onSubmit = handleSubmit(() => {
-    // Signing is wired in a later phase; the form has done its job once the amount is valid.
-    setOpen(false);
-  });
-
+export function BuyPanel({ prices, chain }: { prices: OutcomePrices; chain: MarketChain | null }) {
   return (
     <Card>
       <Card.Header className="flex-row items-center justify-between gap-2">
         <Card.Title className="text-lg font-medium">{labels.market.prices}</Card.Title>
         <InfoTip label={labels.market.aboutPrices}>{labels.market.pricesHelp}</InfoTip>
       </Card.Header>
-      <Card.Content>
-        <ul className="flex flex-col">
-          {pickOrder.map((p, i) => (
-            <li key={p} className="flex flex-col">
-              {i > 0 ? <Separator /> : null}
-              <div className="flex items-center gap-3 py-3">
-                <OutcomeIcon className="size-5" pick={p} />
-                <div className="flex min-w-0 flex-1 items-center gap-1">
-                  <span className="truncate">{labels.outcome.name(p)}</span>
-                  <InfoTip label={labels.outcome.about(p)}>{labels.outcome.pays(p)}</InfoTip>
-                </div>
-                <span className="text-lg font-semibold tabular-nums">
-                  {formatCents(pickPrice(prices, p))}
-                </span>
-                <Button
-                  aria-label={labels.outcome.buy(p)}
-                  className="shrink-0"
-                  size="lg"
-                  variant={p === "touch" ? "secondary" : "tertiary"}
-                  onPress={() => openFor(p)}
-                >
-                  {labels.outcome.buyShort}
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+      <Card.Content className="gap-2">
+        {chain ? (
+          <BuyFlow chain={chain} prices={prices} />
+        ) : (
+          <>
+            <PriceRows prices={prices} />
+            <p className="text-sm text-muted">{labels.buy.notOpen}</p>
+          </>
+        )}
       </Card.Content>
+    </Card>
+  );
+}
 
+function SummaryRow({
+  label,
+  value,
+  sub,
+}: {
+  label: React.ReactNode;
+  value: string;
+  sub: string[];
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <dt className="flex items-center gap-2 text-sm text-muted">{label}</dt>
+      <dd className="flex flex-col">
+        <span className="text-2xl font-semibold tabular-nums">{value}</span>
+        {sub.map((line) => (
+          <span key={line} className="text-sm text-muted">
+            {line}
+          </span>
+        ))}
+      </dd>
+    </div>
+  );
+}
+
+function BuyFlow({ prices, chain }: { prices: OutcomePrices; chain: MarketChain }) {
+  const { account, openConnect } = useWallet();
+  const marketRead = useMarketRead(chain);
+  const walletRead = useWalletRead();
+  const tx = useTransaction();
+  const [isOpen, setOpen] = useState(false);
+  const [slippageBps, setSlippageBps] = useState<number>(DEFAULT_SLIPPAGE_BPS);
+  // The state the dialog quotes from: read when it opens, so what is shown is what gets signed.
+  const [snapshot, setSnapshot] = useState<MarketRead | null>(null);
+  const [failure, setFailure] = useState<FailureKind | null>(null);
+  const [moved, setMoved] = useState<{ newCost: bigint; limit: bigint } | null>(null);
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<BuyForm>({ resolver: zodResolver(buySchema), mode: "onChange", defaultValues });
+  const pick = useWatch({ control, name: "pick" });
+  const amount = useWatch({ control, name: "amount" });
+  const budget = errors.amount ? 0n : toMicroAmount(amount);
+
+  const plan: BuyPlan | null = useMemo(
+    () =>
+      snapshot && budget > 0n
+        ? planBuy(lmsrState(snapshot), snapshot.maxTradeAmount, pick, budget, slippageBps)
+        : null,
+    [snapshot, budget, pick, slippageBps],
+  );
+  const usdc = walletRead.data?.usdc;
+  const balanceError =
+    account && usdc !== undefined && budget > usdc
+      ? labels.buy.errorBalance(formatUsdcExact(usdc))
+      : null;
+  const capped = plan !== null && snapshot !== null && plan.amount === snapshot.maxTradeAmount;
+
+  const openFor = (p: Pick) => {
+    setValue("pick", p);
+    setFailure(null);
+    setMoved(null);
+    setSnapshot(marketRead.data ?? null);
+    setOpen(true);
+    void marketRead.refetch().then((r) => {
+      if (r.data) setSnapshot(r.data);
+    });
+  };
+
+  const onSubmit = handleSubmit(async () => {
+    if (!plan || balanceError) return;
+    setFailure(null);
+    setMoved(null);
+    const target = {
+      market: address(chain.address),
+      usdcMint: address(chain.usdcMint),
+      programId: address(chain.programId),
+    };
+    const [first, second] = plan.legs;
+    if (!first) return;
+    const result = await tx.send((user) =>
+      plan.pick === "touch" && second
+        ? buyPumpedInstructions({
+            ...target,
+            user,
+            amount: plan.amount,
+            maxCostHold: first.maxCost,
+            maxCostFake: second.maxCost,
+          })
+        : buyInstructions({
+            ...target,
+            user,
+            outcome: first.outcome,
+            amount: plan.amount,
+            maxCost: first.maxCost,
+          }),
+    );
+    if (result.ok) {
+      setOpen(false);
+      toastSent(
+        result.signature,
+        labels.buy.bought(formatTokens(plan.amount), plan.pick),
+        labels.buy.boughtBody(formatUsdcExact(plan.total)),
+      );
+      return;
+    }
+    if (result.kind === "priceMoved") {
+      // Show what the same tokens cost now, and quote again from the new state.
+      const fresh = await marketRead.refetch();
+      if (fresh.data) {
+        setMoved({ newCost: requote(lmsrState(fresh.data), plan), limit: plan.maxCost });
+        setSnapshot(fresh.data);
+        return;
+      }
+    }
+    setFailure(result.kind);
+  });
+
+  return (
+    <>
+      <PriceRows prices={prices} onBuy={openFor} />
       <ResponsiveDialog
         footer={
           <>
             <Button size="lg" slot="close" variant="tertiary">
               {labels.buy.cancel}
             </Button>
-            {walletConnected ? (
-              <Button form={FORM_ID} size="lg" type="submit" variant="primary">
+            {account ? (
+              <Button
+                form={FORM_ID}
+                isDisabled={!plan || balanceError !== null || !tx.ready}
+                isPending={tx.pending}
+                size="lg"
+                type="submit"
+                variant="primary"
+              >
                 {labels.buy.sign}
               </Button>
             ) : (
-              <Button size="lg" variant="primary">
+              <Button size="lg" variant="primary" onPress={openConnect}>
                 <Wallet aria-hidden className="size-4" />
                 {labels.buy.connectWallet}
               </Button>
@@ -175,66 +303,125 @@ export function BuyPanel({ prices, liquidityB, feeBps, maxTradeUsdc, walletConne
           <Controller
             control={control}
             name="amount"
-            render={({ field, fieldState }) => (
-              <NumberField
-                fullWidth
-                formatOptions={{ maximumFractionDigits: 2 }}
-                isInvalid={fieldState.invalid}
-                minValue={0}
-                name={field.name}
-                validationBehavior="aria"
-                value={field.value ?? Number.NaN}
-                variant="secondary"
-                onBlur={field.onBlur}
-                onChange={(v) => field.onChange(Number.isNaN(v) ? undefined : v)}
-              >
-                <Label>{labels.buy.amountLabel}</Label>
-                <NumberField.Group>
-                  <NumberField.DecrementButton />
-                  <NumberField.Input className="tabular-nums" />
-                  <NumberField.IncrementButton />
-                </NumberField.Group>
-                {fieldState.error ? (
-                  <FieldError>{fieldState.error.message}</FieldError>
-                ) : (
-                  <Description>{labels.buy.amountHelp(formatUsdc(maxTradeUsdc))}</Description>
-                )}
-              </NumberField>
-            )}
+            render={({ field, fieldState }) => {
+              const message =
+                fieldState.error?.message ??
+                balanceError ??
+                (snapshot && budget > 0n && !plan ? labels.buy.tooSmall : null);
+              return (
+                <NumberField
+                  fullWidth
+                  formatOptions={{ maximumFractionDigits: 6 }}
+                  isInvalid={message !== null}
+                  minValue={0}
+                  name={field.name}
+                  validationBehavior="aria"
+                  value={field.value ?? Number.NaN}
+                  variant="secondary"
+                  onBlur={field.onBlur}
+                  onChange={(v) => field.onChange(Number.isNaN(v) ? undefined : v)}
+                >
+                  <Label>{labels.buy.amountLabel}</Label>
+                  <NumberField.Group>
+                    <NumberField.DecrementButton />
+                    <NumberField.Input className="tabular-nums" />
+                    <NumberField.IncrementButton />
+                  </NumberField.Group>
+                  {message ? (
+                    <FieldError>{message}</FieldError>
+                  ) : (
+                    <Description>{capped ? labels.buy.capped : labels.buy.amountHelp}</Description>
+                  )}
+                </NumberField>
+              );
+            }}
           />
 
+          <div className="flex flex-col gap-2">
+            <Label id="slippage-label">{labels.buy.slippageLabel}</Label>
+            <ToggleButtonGroup
+              aria-labelledby="slippage-label"
+              disallowEmptySelection
+              selectedKeys={[String(slippageBps)]}
+              selectionMode="single"
+              onSelectionChange={(keys) => {
+                const [key] = [...keys];
+                if (key !== undefined) setSlippageBps(Number(key));
+              }}
+            >
+              {SLIPPAGE_CHOICES_BPS.map((bps, i) => (
+                <ToggleButton key={bps} className="min-h-11" id={String(bps)}>
+                  {i > 0 ? <ToggleButtonGroup.Separator /> : null}
+                  {labels.buy.slippage(bps)}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+            <Description>{labels.buy.slippageHelp}</Description>
+          </div>
+
+          {moved ? (
+            <Alert status="warning">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>{labels.buy.priceMovedTitle}</Alert.Title>
+                <Alert.Description>
+                  {labels.buy.priceMovedBody(
+                    formatUsdcExact(moved.newCost),
+                    formatUsdcExact(moved.limit),
+                  )}
+                </Alert.Description>
+              </Alert.Content>
+            </Alert>
+          ) : null}
+          {failure ? <TxFailureAlert kind={failure} spendsUsdc /> : null}
+          {!snapshot && marketRead.isError ? <TxFailureAlert kind="network" spendsUsdc /> : null}
+
           <Card variant="secondary">
-            <dl className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <dt className="text-sm text-muted">{labels.buy.payAtMost}</dt>
-                <dd className="flex flex-col">
-                  <span className="text-2xl font-semibold tabular-nums">
-                    {formatUsdc(quote.maxCost)}
-                  </span>
-                  <span className="text-sm text-muted">
-                    {labels.buy.feeIncluded(formatUsdc(quote.fee))}
-                  </span>
-                </dd>
+            {snapshot === null ? (
+              <div aria-busy="true" className="flex flex-col gap-4">
+                <span className="sr-only" role="status">
+                  {labels.buy.loadingQuote}
+                </span>
+                <Skeleton className="h-16 rounded-md" />
+                <Skeleton className="h-16 rounded-md" />
+                <Skeleton className="h-16 rounded-md" />
               </div>
-              <Separator />
-              <div className="flex flex-col gap-1">
-                <dt className="flex items-center gap-2 text-sm text-muted">
-                  <OutcomeIcon pick={pick} />
-                  {labels.buy.getIfRight(pick)}
-                </dt>
-                <dd className="flex flex-col">
-                  <span className="text-2xl font-semibold tabular-nums">
-                    {formatUsdc(quote.payout)}
-                  </span>
-                  <span className="text-sm text-muted">
-                    {labels.buy.priceNow(formatCents(quote.price))}
-                  </span>
-                </dd>
-              </div>
-            </dl>
+            ) : (
+              <dl className="flex flex-col gap-4">
+                <SummaryRow
+                  label={labels.buy.youGet}
+                  sub={[]}
+                  value={labels.buy.tokens(formatTokens(plan?.amount ?? 0n), pick)}
+                />
+                <Separator />
+                <SummaryRow
+                  label={labels.buy.youPay}
+                  sub={
+                    plan
+                      ? [
+                          labels.buy.feeIncluded(formatUsdcExact(plan.fee)),
+                          labels.buy.atMost(formatUsdcExact(plan.maxCost)),
+                        ]
+                      : []
+                  }
+                  value={formatUsdcExact(plan?.total ?? 0n)}
+                />
+                <Separator />
+                <SummaryRow
+                  label={
+                    <>
+                      <OutcomeIcon pick={pick} />
+                      {labels.buy.getIfRight(pick)}
+                    </>
+                  }
+                  sub={[labels.buy.priceNow(formatCents(pickPrice(prices, pick)))]}
+                  value={formatUsdcExact(plan?.payout ?? 0n)}
+                />
+              </dl>
+            )}
           </Card>
         </Form>
       </ResponsiveDialog>
-    </Card>
+    </>
   );
 }

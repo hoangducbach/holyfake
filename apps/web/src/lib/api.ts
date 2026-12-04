@@ -1,6 +1,6 @@
-import { type Candle, candleListSchema } from "@holyfake/core";
+import { type Candle, candleListSchema, errorSchema, faucetResponseSchema } from "@holyfake/core";
 import axios, { isAxiosError } from "axios";
-import type { z } from "zod";
+import { z } from "zod";
 import type { Market } from "@/data/types";
 import { apiMarketListSchema, apiMarketSchema } from "./api-schema";
 import { toMarket } from "./market-view";
@@ -42,6 +42,32 @@ export async function fetchMarkets(state: "open" | "ended"): Promise<Market[]> {
 export async function fetchMarket(id: string): Promise<Market | null> {
   const market = await get(`/markets/${encodeURIComponent(id)}`, apiMarketSchema);
   return market && toMarket(market);
+}
+
+export type FaucetResult =
+  | { kind: "sent"; amountUsdc: number; amountSol: number | null; signature: string }
+  | { kind: "rateLimited"; retryAfterSec: number }
+  | { kind: "off" }
+  | { kind: "failed" };
+
+const faucetSent = faucetResponseSchema.extend({ amountSol: z.number().optional() });
+
+/** Asks the API to send test USDC (and, when it does, a little devnet SOL) to `wallet`. */
+export async function requestTestFunds(wallet: string): Promise<FaucetResult> {
+  try {
+    const parsed = faucetSent.safeParse((await api.post("/faucet", { wallet })).data);
+    if (!parsed.success) return { kind: "failed" };
+    const { amountUsdc, amountSol, signature } = parsed.data;
+    return { kind: "sent", amountUsdc, amountSol: amountSol ?? null, signature };
+  } catch (error) {
+    const response = isAxiosError(error) ? error.response : undefined;
+    const body = errorSchema.safeParse(response?.data);
+    if (response?.status === 429) {
+      return { kind: "rateLimited", retryAfterSec: body.data?.retryAfterSec ?? 3600 };
+    }
+    if (body.data?.error === "faucet_off") return { kind: "off" };
+    return { kind: "failed" };
+  }
 }
 
 /** Null while the API has no candles for this market, or does not serve them yet. */

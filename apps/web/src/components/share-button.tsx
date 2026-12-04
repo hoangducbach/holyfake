@@ -4,27 +4,36 @@ import { Button, buttonVariants } from "@heroui/react";
 import { Share2 } from "lucide-react";
 import { useState } from "react";
 import { labels } from "@/data/labels";
-import type { Market, Position } from "@/data/types";
-import { formatKLevel, formatPercent, formatUsdc } from "@/lib/format";
+import type { Market } from "@/data/types";
+import { formatUsdcExact } from "@/lib/amounts";
+import { formatKLevel, formatPercent } from "@/lib/format";
+import { shareCardQuery } from "@/lib/share-card";
 import { ResponsiveDialog } from "./responsive-dialog";
 
 /** Opens a preview of the share card for a won Fake pump position, with a "Share on X" link. */
 export function ShareButton({
   market,
-  position,
   amount,
   fullWidth = false,
 }: {
   market: Market;
-  position: Position;
-  amount: number;
+  /** What the win pays, micro-USDC. */
+  amount: bigint;
   fullWidth?: boolean;
 }) {
   const [isOpen, setOpen] = useState(false);
   const symbol = market.token.symbol;
   const kLevel = formatKLevel(market.kBps);
-  const odds = formatPercent(position.avgPrice);
-  const won = formatUsdc(amount);
+  // The market's own odds for Fake pump when it closed.
+  const odds = formatPercent(market.prices.fake);
+  const won = formatUsdcExact(amount);
+  const query = shareCardQuery({
+    symbol,
+    kBps: market.kBps,
+    durationSec: market.durationSec,
+    odds: Number(market.prices.fake),
+    won: amount,
+  });
 
   const intent = () => {
     const url = `${window.location.origin}/markets/${market.id}`;
@@ -63,7 +72,7 @@ export function ShareButton({
           alt={labels.share.imageAlt(symbol, kLevel, odds, won)}
           className="aspect-1200/630 w-full"
           height={630}
-          src={`/markets/${market.id}/share-card`}
+          src={`/markets/${market.id}/share-card?${query}`}
           width={1200}
         />
       </ResponsiveDialog>

@@ -30,8 +30,8 @@ function MarketSkeleton() {
   );
 }
 
-/** A market from the API. Positions and the buy quote stay mock until the chain exists. */
-export function LiveMarket({ id, walletConnected }: { id: string; walletConnected: boolean }) {
+/** A market from the API; its trading and claims read and write the chain. */
+export function LiveMarket({ id }: { id: string }) {
   const query = useMarket(id);
   const market = query.data;
   const candles = useCandles(id, market?.state === "open" || market?.state === "closed");
@@ -58,7 +58,6 @@ export function LiveMarket({ id, walletConnected }: { id: string; walletConnecte
   return (
     <MarketDetail
       candles={candles.isPending ? undefined : candles.data}
-      holding={null}
       market={market}
       notice={
         query.isError ? (
@@ -70,7 +69,6 @@ export function LiveMarket({ id, walletConnected }: { id: string; walletConnecte
           />
         ) : null
       }
-      walletConnected={walletConnected}
     />
   );
 }

@@ -1,4 +1,11 @@
-import type { Market, Outcome, OutcomePrices, ReviewReason, Settlement } from "@/data/types";
+import type {
+  Market,
+  MarketChain,
+  Outcome,
+  OutcomePrices,
+  ReviewReason,
+  Settlement,
+} from "@/data/types";
 import type { ApiMarket } from "./api-schema";
 import { shortAddress } from "./format";
 
@@ -36,8 +43,21 @@ function settlementOf(api: ApiMarket): Settlement | null {
     settlePrice: api.settlePrice,
     proposedAt: api.proposedAt,
     claimsOpenTs: api.claimableAt,
-    proof: hasProof ? { proofUrl: api.proofUrl ?? null, proofHash: api.proofSha256 ?? null } : null,
+    proof: hasProof
+      ? {
+          proofUrl: api.proofUrl ?? null,
+          proofHash: api.proofSha256 ?? null,
+          programId: api.programId ?? undefined,
+          marketAddress: api.onchainAddress ?? undefined,
+        }
+      : null,
   };
+}
+
+function chainOf(api: ApiMarket): MarketChain | null {
+  const { onchainAddress, programId, usdcMint, mints } = api;
+  if (!onchainAddress || !programId || !usdcMint || !mints) return null;
+  return { address: onchainAddress, programId, usdcMint, mints };
 }
 
 /** The one place an API market becomes what the components draw. */
@@ -62,6 +82,7 @@ export function toMarket(api: ApiMarket): Market {
     priceUpdatedAt: api.priceUpdatedAt,
     prices: api.outcomePrices,
     dumpChance: dumpChance(api.outcomePrices),
+    chain: chainOf(api),
   };
 
   switch (api.state) {

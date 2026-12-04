@@ -10,6 +10,12 @@ const outcomeName: Record<Pick, string> = {
   touch: "Pumped",
 };
 
+/** Pumped buys the same number of Real pump and Fake pump tokens. */
+const tokensText = (amount: string, pick: Pick) =>
+  pick === "touch"
+    ? `${amount} Real pump + ${amount} Fake pump tokens`
+    : `${amount} ${outcomeName[pick]} tokens`;
+
 export const labels = {
   appName: "Holyfake",
   tagline: "Does this pump hold, or is it fake?",
@@ -145,17 +151,141 @@ export const labels = {
     title: (pick: Pick) => `Buy ${outcomeName[pick]}`,
     pickLabel: "Outcome",
     amountLabel: "Amount",
-    amountHelp: (max: string) => `In USDC, from 1 to ${max}.`,
+    amountHelp: "In USDC.",
     errorRequired: "Enter an amount in USDC.",
     errorMin: "Enter at least 1 USDC.",
-    errorMax: (max: string) => `Enter ${max} or less. That is the most one trade can buy.`,
-    payAtMost: "You pay at most",
+    errorBalance: (balance: string) => `You have ${balance}. Enter less, or get test funds.`,
+    capped: "That is the most one trade can buy. You pay less than you entered.",
+    tooSmall: "This amount buys no tokens. Enter more.",
+    youGet: "You get",
+    tokens: (amount: string, pick: Pick) => tokensText(amount, pick),
+    youPay: "You pay",
     feeIncluded: (fee: string) => `Includes a ${fee} fee.`,
+    atMost: (max: string) => `Never more than ${max}, even if the price moves first.`,
     getIfRight: (pick: Pick) => `If ${outcomeName[pick]} happens, you get`,
     priceNow: (price: string) => `Price now ${price}`,
+    slippageLabel: "Price can move by",
+    slippageHelp: "If the price moves more than this before your trade lands, nothing is bought.",
+    slippage: (bps: number) => `${bps / 100}%`,
+    loadingQuote: "Getting the latest price",
     cancel: "Cancel",
     connectWallet: "Connect wallet",
     sign: "Sign with wallet",
+    notOpen: "Trading is not open for this market.",
+    bought: (amount: string, pick: Pick) => `Bought ${tokensText(amount, pick)}`,
+    boughtBody: (paid: string) => `You paid ${paid}. Your tokens are under My positions.`,
+    priceMovedTitle: "The price moved",
+    priceMovedBody: (newCost: string, limit: string) =>
+      `Those tokens now cost ${newCost}, more than your limit of ${limit}, so nothing was bought. The numbers below are new; sign again if they suit you.`,
+  },
+
+  sell: {
+    title: (pick: Pick) => `Sell ${outcomeName[pick]}`,
+    amountLabel: "Tokens to sell",
+    amountHelp: (held: string) => `You hold ${held}.`,
+    errorRequired: "Enter how many tokens to sell.",
+    errorMax: (held: string) => `You hold ${held}. Enter that or less.`,
+    nothingBack: "This sells for nothing. Sell more tokens.",
+    youGetAtLeast: "You get at least",
+    quote: (net: string, fee: string) => `${net} at the price now, after a ${fee} fee.`,
+    sold: (amount: string, pick: Pick) => `Sold ${amount} ${outcomeName[pick]} tokens`,
+    soldBody: (got: string) => `You got ${got} back.`,
+  },
+
+  holding: {
+    title: "Your tokens",
+    tokens: (amount: string) => `${amount} tokens`,
+    paysIfRight: (amount: string) => `Pays ${amount} if right`,
+    sell: "Sell",
+    sellAria: (pick: Pick) => `Sell ${outcomeName[pick]}`,
+  },
+
+  sets: {
+    title: "Sets",
+    help: "A set is one token of each outcome: Never got there, Real pump and Fake pump. One of them always wins, so a set costs 1 USDC and can go back for 1 USDC until the result is in.",
+    held: (sets: string) => `You hold ${sets} complete sets.`,
+    amountLabel: "Number of sets",
+    amountHelp: "Each set costs 1 USDC.",
+    errorRequired: "Enter a number of sets.",
+    errorMaxReturn: (sets: string) => `You hold ${sets} complete sets. Enter that or less.`,
+    make: (usdc: string) => `Make sets for ${usdc}`,
+    giveBack: (usdc: string) => `Return sets for ${usdc}`,
+    made: (sets: string) => `Made ${sets} sets`,
+    madeBody: (paid: string) => `You paid ${paid}.`,
+    returned: (sets: string) => `Returned ${sets} sets`,
+    returnedBody: (got: string) => `You got ${got} back.`,
+  },
+
+  wallet: {
+    connect: "Connect wallet",
+    dialogTitle: "Connect a wallet",
+    network: "Holyfake runs on Solana devnet with free test USDC. No real money is used.",
+    noWallet:
+      "No Solana wallet found in this browser. Install Phantom or Solflare, then reload this page.",
+    connectFailed: "The wallet did not connect. Try again, or pick another wallet.",
+    menu: (address: string) => `Wallet ${address}`,
+    devnet: "Devnet",
+    balances: (usdc: string, sol: string) => `${usdc} · ${sol}`,
+    copy: "Copy address",
+    copied: "Address copied",
+    disconnect: "Disconnect",
+    connectToSee: "Connect your wallet to see your positions.",
+  },
+
+  funds: {
+    get: "Get test funds",
+    lowTitle: "Your wallet is low on test funds",
+    lowUsdc: "Trading takes test USDC. It is free on devnet.",
+    lowSol: "Every transaction takes a little devnet SOL for fees.",
+    sent: "Test funds sent",
+    sentBody: (usdc: string, sol: string | null) =>
+      sol
+        ? `${usdc} and ${sol} are on their way to your wallet.`
+        : `${usdc} is on its way to your wallet.`,
+    rateLimited: "Test funds already sent",
+    rateLimitedBody: (wait: string) => `You can ask again in ${wait}.`,
+    off: "Test funds are switched off",
+    offBody: "Try again later.",
+    failed: "Test funds could not be sent",
+    failedBody: "Try again in a minute.",
+    solFaucet: "Open the Solana faucet",
+  },
+
+  tx: {
+    viewTransaction: "View transaction",
+    failure: {
+      rejected: {
+        title: "Nothing was sent",
+        body: "You closed the wallet window. Sign again when you are ready.",
+      },
+      noUsdc: { title: "Not enough test USDC", body: "Get test funds, then try again." },
+      noTokens: { title: "Not enough tokens", body: "Enter fewer tokens and try again." },
+      noSol: {
+        title: "Not enough SOL for fees",
+        body: "Your wallet needs a little devnet SOL. Get test funds, then try again.",
+      },
+      priceMoved: {
+        title: "The price moved",
+        body: "Nothing was sent. Check the numbers and sign again.",
+      },
+      closed: {
+        title: "Trading has stopped",
+        body: "This market no longer takes trades. Nothing was sent.",
+      },
+      tradeLimit: { title: "Too large for one trade", body: "Enter a smaller amount." },
+      notClaimable: {
+        title: "Claims are not open yet",
+        body: "Try again once the result is final.",
+      },
+      network: {
+        title: "Can't reach Solana devnet",
+        body: "Nothing was sent. Try again in a moment.",
+      },
+      unknown: {
+        title: "The transaction did not go through",
+        body: "Nothing was taken from your wallet. Try again.",
+      },
+    },
   },
 
   result: {
@@ -163,6 +293,8 @@ export const labels = {
     claim: "Claim",
     claimAmount: (amount: string) => `Claim ${amount}`,
     claimRefund: (amount: string) => `Claim refund of ${amount}`,
+    claimed: (amount: string) => `Claimed ${amount}`,
+    claimedBody: "It is in your wallet now.",
     claimsOpenAt: (time: string) => `Claims open at ${time}.`,
     claimsPaused: "Claims are paused while the market is under review.",
     youWon: (amount: string) => `You can claim ${amount}.`,
@@ -191,11 +323,13 @@ export const labels = {
     stillWaiting: "Still running",
     lost: "Lost",
     marketsCount: (n: number) => (n === 1 ? "1 market" : `${n} markets`),
+    upTo: (amount: string) => `Up to ${amount}`,
+    lostSub: "Tokens that did not win",
+    loading: "Loading your positions",
     tableLabel: "Your positions",
     colMarket: "Market",
     colPick: "Your pick",
     colTokens: "Tokens",
-    colPaid: "Paid",
     colPays: "Pays if right",
     colStatus: "Status",
     colAction: "Action",
@@ -203,6 +337,7 @@ export const labels = {
     statusRefund: "Refund ready",
     statusOpen: (timeLeft: string) => `Open, ${timeLeft} left`,
     statusOpenNoTime: "Open",
+    statusClosed: "Waiting for the result",
     statusChallenge: (time: string) => `Final at ${time}`,
     statusReview: "Under review",
     statusLost: "Did not win",

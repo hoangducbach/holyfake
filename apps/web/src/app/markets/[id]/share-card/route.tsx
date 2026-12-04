@@ -1,9 +1,8 @@
 import { ImageResponse } from "next/og";
 import { labels } from "@/data/labels";
-import { listPositions, mockNow } from "@/data/mock";
-import { formatKLevel, formatPercent, formatUsdc } from "@/lib/format";
-import { targetParts } from "@/lib/market";
-import { positionStatus } from "@/lib/positions";
+import { formatUsdcExact } from "@/lib/amounts";
+import { formatDuration, formatKLevel, formatPercent } from "@/lib/format";
+import { parseShareCard } from "@/lib/share-card";
 
 /**
  * The one place outside the chart with literal colours: next/og renders with Satori, which cannot
@@ -20,21 +19,11 @@ const theme = {
   dangerForeground: "#fcfcfc",
 } as const;
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const row = listPositions(mockNow()).find(
-    (r) =>
-      r.market.id === id &&
-      r.market.state === "finalized" &&
-      r.market.settlement.outcome === "fake" &&
-      r.position.outcome === "fake",
-  );
-  if (!row) return new Response(null, { status: 404 });
-
-  const { market, position } = row;
-  const status = positionStatus(position, market);
-  const won = status.kind === "claimable" ? status.amount : 0;
-  const { kLevel, duration } = targetParts(market);
+export function GET(req: Request) {
+  const card = parseShareCard(new URL(req.url).searchParams);
+  if (!card) return new Response(null, { status: 400 });
+  const kLevel = formatKLevel(card.kBps);
+  const duration = formatDuration(card.durationSec);
 
   return new ImageResponse(
     <div
@@ -71,15 +60,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           {labels.share.heading}
         </div>
         <div style={{ display: "flex", fontSize: 40, color: theme.muted }}>
-          {labels.share.cardSubtitle(market.token.symbol, labels.market.target(kLevel, duration))}
+          {labels.share.cardSubtitle(card.symbol, labels.market.target(kLevel, duration))}
         </div>
       </div>
 
       <div style={{ display: "flex", gap: 24 }}>
         {[
-          { label: labels.share.odds, value: formatPercent(position.avgPrice) },
-          { label: labels.share.won, value: formatUsdc(won) },
-          { label: labels.market.kLevel, value: formatKLevel(market.kBps) },
+          { label: labels.share.odds, value: formatPercent(card.odds) },
+          { label: labels.share.won, value: formatUsdcExact(card.won) },
+          { label: labels.market.kLevel, value: kLevel },
         ].map((stat) => (
           <div
             key={stat.label}

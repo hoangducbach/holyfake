@@ -1,4 +1,4 @@
-import type { Market, Outcome, Pick } from "@/data/types";
+import type { Market, Outcome, OutcomePrices, Pick } from "@/data/types";
 import { formatDuration, formatKLevel } from "./format";
 
 export const outcomeOrder: readonly Outcome[] = ["miss", "hold", "fake"];
@@ -25,4 +25,10 @@ export function resultOutcome(market: Market): Outcome | null {
 /** A price older than 2 minutes is stale. With no price yet there is nothing to call old. */
 export function isStale(priceUpdatedAt: number | null, now: number): boolean {
   return priceUpdatedAt !== null && now - priceUpdatedAt > STALE_AFTER_SEC;
+}
+
+/** Price of a pick, 0 to 1. Pumped is Real pump plus Fake pump. */
+export function pickPrice(prices: OutcomePrices, pick: Pick): number {
+  if (pick === "touch") return Number(prices.hold) + Number(prices.fake);
+  return Number(prices[pick]);
 }

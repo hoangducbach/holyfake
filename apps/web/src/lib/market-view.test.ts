@@ -120,6 +120,23 @@ describe("toMarket", () => {
     expect(reason("something else")).toBe("other");
   });
 
+  it("keeps the on-chain addresses only when all of them are there", () => {
+    const onChain = {
+      onchainAddress: "3XLuTEmJPgqrZX7Hojv7BcnnyFK1gjHsBzrPryhKRLP4",
+      programId: "2vi4V25TgC1Ri1bM63UYXixd8fahfz6GPR27e854TAJW",
+      usdcMint: "8FEpqJo6sBLrdkW8JGd7N4KzMARLjMBYeeuRYTDvqPa8",
+      mints: { miss: "m", hold: "h", fake: "f" },
+    };
+    expect(toMarket({ ...base, ...onChain }).chain).toEqual({
+      address: onChain.onchainAddress,
+      programId: onChain.programId,
+      usdcMint: onChain.usdcMint,
+      mints: onChain.mints,
+    });
+    expect(toMarket(base).chain).toBeNull();
+    expect(toMarket({ ...base, ...onChain, usdcMint: null }).chain).toBeNull();
+  });
+
   it("refunds a voided market at the prices it closed on", () => {
     const m = toMarket({ ...base, state: "voided" });
     expect(m.state === "voided" && m.closingPrices).toEqual(base.outcomePrices);

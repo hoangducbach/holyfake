@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStale } from "./market";
+import { isStale, pickPrice } from "./market";
 
 describe("isStale", () => {
   it("is fresh up to 2 minutes and stale after", () => {
@@ -9,5 +9,13 @@ describe("isStale", () => {
 
   it("is not stale before the first price, so there is no time to show", () => {
     expect(isStale(null, 9_999)).toBe(false);
+  });
+});
+
+describe("pickPrice", () => {
+  it("prices Pumped as Real pump plus Fake pump", () => {
+    const prices = { miss: "0.4", hold: "0.25", fake: "0.35" };
+    expect(pickPrice(prices, "fake")).toBe(0.35);
+    expect(pickPrice(prices, "touch")).toBeCloseTo(0.6, 10);
   });
 });
