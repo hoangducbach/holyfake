@@ -57,6 +57,7 @@ export const labels = {
     aboutPrices: "About prices",
     closingPrices: "Prices at close",
     priceNow: "Price now",
+    noPrice: "No price yet",
     targetPrice: "Target",
     openingPrice: "Opening price",
     settlePrice: "Settle price",
@@ -72,6 +73,8 @@ export const labels = {
     staleHelp: "The price feed is late. Prices may have moved.",
     openMarket: (symbol: string, target: string) => `${symbol} market, ${target}`,
     allMarkets: "All markets",
+    title: "Market",
+    loading: "Loading the market",
     notFoundTitle: "Market not found",
     notFoundBody: "It may have been removed. Pick another market from the list.",
     backToMarkets: "Back to markets",
@@ -79,6 +82,7 @@ export const labels = {
 
   state: {
     open: "Open",
+    closed: "Closed",
     proposed: "Awaiting result",
     finalized: "Final",
     under_review: "Under review",
@@ -99,6 +103,7 @@ export const labels = {
       gap: "The price data has a gap of 10 minutes or more, so the result is being checked by hand. Claims are paused until it is settled.",
       few_candles:
         "There were too few trades in the last 5 minutes to set a fair settle price, so the result is being checked by hand. Claims are paused until it is settled.",
+      other: "The result is being checked by hand. Claims are paused until it is settled.",
     },
     voidedTitle: "Voided",
     voidedBody: "This market was cancelled after review. Each token pays back its price at close.",
@@ -115,6 +120,8 @@ export const labels = {
     latest: (time: string, open: string, close: string, change: string) =>
       `Last candle, ${time}: opened at ${open}, closed at ${close} (${change}).`,
     noCandles: "No candles yet.",
+    loading: "Loading the chart",
+    unavailable: "The chart is not ready yet. It fills in as prices arrive.",
   },
 
   filters: {
@@ -219,6 +226,16 @@ export const labels = {
     close: "Close",
     postText: (symbol: string, kLevel: string, odds: string) =>
       `I called the fake pump on ${symbol} (${kLevel}). The market gave it ${odds}. #Holyfake`,
+  },
+
+  errors: {
+    unreachableTitle: "Can't reach Holyfake right now",
+    unreachableKeep: "Showing the last prices we have. We keep trying.",
+    unreachableNone: "We could not load the markets. Check your connection and try again.",
+    unreadableTitle: "Something went wrong on our side",
+    unreadableKeep: "Showing the last prices we have. Try again in a moment.",
+    unreadableNone: "We got an answer we could not read. Try again in a moment.",
+    tryAgain: "Try again",
   },
 
   common: {

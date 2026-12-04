@@ -53,24 +53,40 @@ function ProofSection({ market, proof }: { market: ClosedMarket; proof: Proof })
         <Disclosure.Body className="flex flex-col gap-4 pt-2">
           <p className="text-sm text-muted">{labels.result.proofIntro}</p>
           <dl className="flex flex-col gap-4">
-            <ProofRow label={labels.result.candles}>
-              <ExternalLink href={proof.candlesUrl} />
-            </ProofRow>
-            <ProofRow label={labels.result.proofFile}>
-              <ExternalLink href={proof.proofUrl} />
-            </ProofRow>
-            <ProofRow label={labels.result.proofHash}>{proof.proofHash}</ProofRow>
-            <ProofRow label={labels.result.openProofHash}>{proof.openProofHash}</ProofRow>
-            <ProofRow label={labels.result.proposeTx}>
-              <ExternalLink
-                href={`https://explorer.solana.com/tx/${proof.proposeTx}?cluster=devnet`}
-              />
-            </ProofRow>
+            {proof.candlesUrl ? (
+              <ProofRow label={labels.result.candles}>
+                <ExternalLink href={proof.candlesUrl} />
+              </ProofRow>
+            ) : null}
+            {proof.proofUrl ? (
+              <ProofRow label={labels.result.proofFile}>
+                <ExternalLink href={proof.proofUrl} />
+              </ProofRow>
+            ) : null}
+            {proof.proofHash ? (
+              <ProofRow label={labels.result.proofHash}>{proof.proofHash}</ProofRow>
+            ) : null}
+            {proof.openProofHash ? (
+              <ProofRow label={labels.result.openProofHash}>{proof.openProofHash}</ProofRow>
+            ) : null}
+            {proof.proposeTx ? (
+              <ProofRow label={labels.result.proposeTx}>
+                <ExternalLink
+                  href={`https://explorer.solana.com/tx/${proof.proposeTx}?cluster=devnet`}
+                />
+              </ProofRow>
+            ) : null}
             <ProofRow label={labels.result.pool}>{market.poolAddress}</ProofRow>
             <ProofRow label={labels.result.tokenMint}>{market.token.address}</ProofRow>
-            <ProofRow label={labels.result.marketAccount}>{proof.marketAddress}</ProofRow>
-            <ProofRow label={labels.result.vault}>{proof.vaultAddress}</ProofRow>
-            <ProofRow label={labels.result.program}>{proof.programId}</ProofRow>
+            {proof.marketAddress ? (
+              <ProofRow label={labels.result.marketAccount}>{proof.marketAddress}</ProofRow>
+            ) : null}
+            {proof.vaultAddress ? (
+              <ProofRow label={labels.result.vault}>{proof.vaultAddress}</ProofRow>
+            ) : null}
+            {proof.programId ? (
+              <ProofRow label={labels.result.program}>{proof.programId}</ProofRow>
+            ) : null}
           </dl>
         </Disclosure.Body>
       </Disclosure.Content>
@@ -172,7 +188,7 @@ export function ResultCard({
             <ClaimArea market={market} position={holding.position} status={holding.status} />
           </>
         ) : null}
-        {settlement ? (
+        {settlement?.proof ? (
           <>
             <Separator />
             <ProofSection market={market} proof={settlement.proof} />

@@ -31,7 +31,7 @@ export function DumpChance({ market, size = "md" }: { market: Market; size?: "md
   return (
     <p className="flex flex-col">
       <span className={`font-semibold tabular-nums ${size === "lg" ? "text-5xl" : "text-4xl"}`}>
-        {formatPercent(market.dumpChance)}
+        {market.dumpChance === null ? "—" : formatPercent(market.dumpChance)}
       </span>
       <span className="text-sm text-muted">{labels.market.dumpChanceSuffix}</span>
     </p>

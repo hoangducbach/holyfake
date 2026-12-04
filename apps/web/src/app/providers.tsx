@@ -5,7 +5,9 @@ import { ThemeProvider } from "next-themes";
 import { type ReactNode, useState } from "react";
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1 } } }),
+  );
   return (
     <ThemeProvider
       attribute={["class", "data-theme"]}

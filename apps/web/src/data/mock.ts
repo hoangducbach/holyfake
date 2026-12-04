@@ -1,12 +1,12 @@
-// Phase-1 mock data. Every market state appears at least once so each screen can be looked at.
+// Mock data for what needs the chain: positions (and the markets they sit on), the buy quote
+// settings and the share card. Markets themselves come from the API. Every market state appears
+// at least once so each screen can be looked at, via the slug ids (never a UUID).
 // Times are built relative to `now`, so the mock stays live whenever the page is opened.
 // Candles are generated first; P0, K, last price, touch time and settle price are derived from
 // them the way the backend will (touch = a candle *close* at or above K; S = VWAP of the last 5).
 
 import type {
   Candle,
-  DurationSec,
-  KBps,
   Market,
   OutcomePrices,
   Position,
@@ -15,7 +15,10 @@ import type {
   Token,
 } from "./types";
 
-export const mockConfig: ProtocolConfig = { feeBps: 100, maxTradeUsdc: 500 };
+type KBps = 2500 | 5000 | 10000;
+type DurationSec = 3600 | 14400;
+
+export const mockConfig: ProtocolConfig = { feeBps: 100, maxTradeUsdc: 500, liquidityB: "800" };
 
 type Waypoints = ReadonlyArray<readonly [fraction: number, ratioToP0: number]>;
 
@@ -27,7 +30,6 @@ type Spec = {
   p0: number;
   waypoints: Waypoints;
   prices: [miss: number, hold: number, fake: number];
-  liquidityB: number;
   /** Seconds since open for an open market; seconds since close for a closed one. */
   offsetSec: number;
   /** A run of missing minutes, as candle indexes [from, to). */
@@ -55,7 +57,6 @@ const specs: Spec[] = [
       [1, 1.17],
     ],
     prices: [0.58, 0.17, 0.25],
-    liquidityB: 800,
     offsetSec: 80 * 60,
     state: "open",
   },
@@ -72,7 +73,6 @@ const specs: Spec[] = [
       [1, 1.29],
     ],
     prices: [0.06, 0.43, 0.51],
-    liquidityB: 600,
     offsetSec: 42 * 60,
     state: "open",
   },
@@ -88,7 +88,6 @@ const specs: Spec[] = [
       [1, 1.34],
     ],
     prices: [0.79, 0.08, 0.13],
-    liquidityB: 800,
     offsetSec: 40 * 60,
     staleMin: 7,
     state: "open",
@@ -105,7 +104,6 @@ const specs: Spec[] = [
       [1, 1.09],
     ],
     prices: [0.66, 0.1, 0.24],
-    liquidityB: 500,
     offsetSec: 19 * 60,
     state: "open",
   },
@@ -122,7 +120,6 @@ const specs: Spec[] = [
       [1, 1.34],
     ],
     prices: [0.03, 0.64, 0.33],
-    liquidityB: 800,
     offsetSec: 150 * 60,
     state: "open",
   },
@@ -139,7 +136,6 @@ const specs: Spec[] = [
       [1, 1.31],
     ],
     prices: [0.02, 0.21, 0.77],
-    liquidityB: 600,
     offsetSec: 4 * 60,
     state: "proposed",
   },
@@ -156,7 +152,6 @@ const specs: Spec[] = [
       [1, 1.37],
     ],
     prices: [0.01, 0.93, 0.06],
-    liquidityB: 600,
     offsetSec: 35 * 60,
     state: "finalized",
   },
@@ -173,7 +168,6 @@ const specs: Spec[] = [
       [1, 1.12],
     ],
     prices: [0.02, 0.08, 0.9],
-    liquidityB: 800,
     offsetSec: 120 * 60,
     state: "finalized",
   },
@@ -189,7 +183,6 @@ const specs: Spec[] = [
       [1, 1.22],
     ],
     prices: [0.95, 0.02, 0.03],
-    liquidityB: 800,
     offsetSec: 50 * 60,
     state: "finalized",
   },
@@ -205,7 +198,6 @@ const specs: Spec[] = [
       [1, 1.19],
     ],
     prices: [0.22, 0.3, 0.48],
-    liquidityB: 800,
     offsetSec: 20 * 60,
     gap: [150, 163],
     state: "under_review",
@@ -223,7 +215,6 @@ const specs: Spec[] = [
       [1, 1.2],
     ],
     prices: [0.52, 0.17, 0.31],
-    liquidityB: 500,
     offsetSec: 180 * 60,
     state: "voided",
   },
@@ -363,7 +354,6 @@ function build(spec: Spec, now: number): Built {
     priceUpdatedAt: now - (spec.staleMin ?? 0) * 60 - (isOpen ? 20 : spec.offsetSec),
     prices,
     dumpChance: String(Number(prices.fake) / (Number(prices.hold) + Number(prices.fake) || 1)),
-    liquidityB: String(spec.liquidityB),
   };
 
   switch (spec.state) {
@@ -390,12 +380,12 @@ function build(spec: Spec, now: number): Built {
     }
     case "under_review":
       return {
-        market: { ...base, state: "under_review", reviewSince: closeTs + 120, reason: spec.reason },
+        market: { ...base, state: "under_review", reason: spec.reason },
         candles,
       };
     case "voided":
       return {
-        market: { ...base, state: "voided", closingPrices: prices, voidedAt: closeTs + 1800 },
+        market: { ...base, state: "voided", closingPrices: prices },
         candles,
       };
   }

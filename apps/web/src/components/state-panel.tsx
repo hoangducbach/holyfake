@@ -59,7 +59,11 @@ export function StatePanel({ market }: { market: Market }) {
               <Stat
                 extra={<StaleNote updatedAt={market.priceUpdatedAt} />}
                 label={labels.market.priceNow}
-                value={formatTokenPrice(market.lastPrice)}
+                value={
+                  market.lastPrice === null
+                    ? labels.market.noPrice
+                    : formatTokenPrice(market.lastPrice)
+                }
               />
               <Stat label={labels.market.targetPrice} value={formatTokenPrice(market.k)} />
               <Stat label={labels.market.openingPrice} value={formatTokenPrice(market.p0)} />
@@ -69,6 +73,17 @@ export function StatePanel({ market }: { market: Market }) {
         </Card>
       );
     }
+    case "closed":
+      return (
+        <Card>
+          <Card.Content className="gap-4">
+            <div className="flex flex-wrap items-center gap-2" role="status">
+              <StateChip state="closed" />
+            </div>
+            <p className="text-lg">{labels.statePanel.waitingForResult}</p>
+          </Card.Content>
+        </Card>
+      );
     case "proposed":
       return (
         <Card>

@@ -28,7 +28,11 @@ describe("mock data", () => {
   });
 
   it("has a price older than 2 minutes", () => {
-    expect(markets.some((m) => m.state === "open" && now - m.priceUpdatedAt > 120)).toBe(true);
+    expect(
+      markets.some(
+        (m) => m.state === "open" && m.priceUpdatedAt !== null && now - m.priceUpdatedAt > 120,
+      ),
+    ).toBe(true);
   });
 
   it("awaits a result with claims opening in the future", () => {

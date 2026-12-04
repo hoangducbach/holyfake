@@ -1,9 +1,11 @@
 "use client";
 
-import { Card, Link } from "@heroui/react";
+import { Card, EmptyState, Skeleton } from "@heroui/react";
+import { ChartNoAxesCombined } from "lucide-react";
 import { labels } from "@/data/labels";
 import type { Candle, Market } from "@/data/types";
 import { formatChange, formatTokenPrice } from "@/lib/format";
+import { Attribution } from "./attribution";
 import { CandleChart } from "./candle-chart";
 import { useClock } from "./time";
 
@@ -16,9 +18,20 @@ function LegendItem({ swatch, text }: { swatch: string; text: string }) {
   );
 }
 
-export function ChartCard({ market, candles }: { market: Market; candles: Candle[] }) {
+const chartHeight = "h-72 sm:h-96";
+
+/** `candles` is undefined while loading and empty or null when there are none to draw. */
+export function ChartCard({
+  market,
+  candles,
+}: {
+  market: Market;
+  candles: Candle[] | null | undefined;
+}) {
   const clock = useClock();
-  const last = candles[candles.length - 1];
+  const loading = candles === undefined;
+  const drawn = candles && candles.length > 0 ? candles : null;
+  const last = drawn?.[drawn.length - 1];
   const summary = last
     ? labels.chart.latest(
         clock(last.t),
@@ -33,19 +46,35 @@ export function ChartCard({ market, candles }: { market: Market; candles: Candle
       <Card.Header className="flex-row flex-wrap items-baseline justify-between gap-2">
         <Card.Title className="text-lg font-medium">{labels.chart.title}</Card.Title>
         <span className="text-2xl font-semibold tabular-nums">
-          {formatTokenPrice(market.lastPrice)}
+          {market.lastPrice === null ? labels.market.noPrice : formatTokenPrice(market.lastPrice)}
         </span>
       </Card.Header>
       <Card.Content className="gap-4">
-        <CandleChart
-          candles={candles}
-          k={market.k}
-          label={labels.chart.region(market.token.symbol)}
-          openLabel={labels.chart.openLine}
-          p0={market.p0}
-          targetLabel={labels.chart.targetLine}
-        />
-        <p className="text-sm tabular-nums">{summary}</p>
+        {drawn ? (
+          <CandleChart
+            candles={drawn}
+            k={market.k}
+            label={labels.chart.region(market.token.symbol)}
+            openLabel={labels.chart.openLine}
+            p0={market.p0}
+            targetLabel={labels.chart.targetLine}
+          />
+        ) : loading ? (
+          <div aria-busy="true" className={chartHeight}>
+            <span className="sr-only" role="status">
+              {labels.chart.loading}
+            </span>
+            <Skeleton className="size-full rounded-lg" />
+          </div>
+        ) : (
+          <EmptyState
+            className={`flex ${chartHeight} flex-col items-center justify-center gap-3 px-6 text-center`}
+          >
+            <ChartNoAxesCombined aria-hidden className="size-8 text-muted" />
+            <p className="text-base text-muted">{labels.chart.unavailable}</p>
+          </EmptyState>
+        )}
+        {drawn ? <p className="text-sm tabular-nums">{summary}</p> : null}
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
           <LegendItem
             swatch="w-6 border-t-2 border-dashed border-warning"
@@ -60,15 +89,7 @@ export function ChartCard({ market, candles }: { market: Market; candles: Candle
         </ul>
       </Card.Content>
       <Card.Footer>
-        <Link
-          className="text-sm"
-          href={labels.attribution.href}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          {labels.attribution.text}
-          <Link.Icon aria-hidden />
-        </Link>
+        <Attribution />
       </Card.Footer>
     </Card>
   );

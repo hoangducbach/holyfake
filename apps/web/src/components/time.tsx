@@ -4,7 +4,7 @@ import { Chip, Label, ProgressBar, useIsHydrated } from "@heroui/react";
 import { Clock } from "lucide-react";
 import { labels } from "@/data/labels";
 import { formatClock, formatTimeLeft } from "@/lib/format";
-import { STALE_AFTER_SEC } from "@/lib/market";
+import { isStale } from "@/lib/market";
 import { useNow } from "@/lib/use-now";
 
 /**
@@ -56,9 +56,9 @@ export function TimeLeftBar({
 }
 
 /** "Updated hh:mm", shown only when the price is more than two minutes old. */
-export function StaleNote({ updatedAt }: { updatedAt: number }) {
+export function StaleNote({ updatedAt }: { updatedAt: number | null }) {
   const now = useNow();
-  if (now === null || now - updatedAt <= STALE_AFTER_SEC) return null;
+  if (now === null || updatedAt === null || !isStale(updatedAt, now)) return null;
   return (
     <Chip color="warning" size="sm" variant="soft">
       <Clock aria-hidden className="size-4" />

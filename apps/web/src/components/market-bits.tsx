@@ -8,7 +8,7 @@ export function TokenAvatar({ token, size = "md" }: { token: Token; size?: "sm" 
   return (
     <Avatar size={size}>
       {token.imageUrl ? <Avatar.Image alt="" src={token.imageUrl} /> : null}
-      <Avatar.Fallback>{token.symbol.slice(0, 2)}</Avatar.Fallback>
+      <Avatar.Fallback>{token.symbol.slice(0, 2).toUpperCase()}</Avatar.Fallback>
     </Avatar>
   );
 }
@@ -28,6 +28,7 @@ const stateStyle: Record<
   { color: "default" | "accent" | "warning"; Icon: typeof CircleDot }
 > = {
   open: { color: "accent", Icon: CircleDot },
+  closed: { color: "default", Icon: Hourglass },
   proposed: { color: "default", Icon: Hourglass },
   finalized: { color: "default", Icon: CircleCheck },
   under_review: { color: "warning", Icon: CircleAlert },

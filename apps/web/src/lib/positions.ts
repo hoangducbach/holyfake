@@ -11,6 +11,8 @@ export type PositionStatus =
 export function positionStatus(position: Position, market: Market): PositionStatus {
   const shares = Number(position.shares);
   switch (market.state) {
+    // Positions are mock data and never sit on a closed market; this keeps the switch complete.
+    case "closed":
     case "open":
       return { kind: "open", closeTs: market.closeTs };
     case "proposed":

@@ -21,3 +21,8 @@ export function resultOutcome(market: Market): Outcome | null {
     ? market.settlement.outcome
     : null;
 }
+
+/** A price older than 2 minutes is stale. With no price yet there is nothing to call old. */
+export function isStale(priceUpdatedAt: number | null, now: number): boolean {
+  return priceUpdatedAt !== null && now - priceUpdatedAt > STALE_AFTER_SEC;
+}
