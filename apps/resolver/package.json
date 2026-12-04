@@ -9,9 +9,11 @@
   },
   "dependencies": {
     "@coingecko/coingecko-typescript": "^9.1.0",
+    "@holyfake/client": "workspace:*",
     "@holyfake/config": "workspace:*",
     "@holyfake/core": "workspace:*",
     "@holyfake/db": "workspace:*",
+    "@solana/kit": "^8.6.0",
     "croner": "^11.0.1",
     "decimal.js": "^10.6.0",
     "postgres": "^4.2.0",

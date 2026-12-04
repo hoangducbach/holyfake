@@ -1,0 +1,2663 @@
+{
+  "address": "2vi4V25TgC1Ri1bM63UYXixd8fahfz6GPR27e854TAJW",
+  "metadata": {
+    "name": "holyfake",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Holyfake prediction markets"
+  },
+  "instructions": [
+    {
+      "name": "admin_init_config",
+      "discriminator": [
+        231,
+        149,
+        184,
+        6,
+        150,
+        168,
+        5,
+        161
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  115,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "treasury"
+        },
+        {
+          "name": "program",
+          "address": "2vi4V25TgC1Ri1bM63UYXixd8fahfz6GPR27e854TAJW"
+        },
+        {
+          "name": "program_data"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "InitConfigArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin_override_outcome",
+      "discriminator": [
+        245,
+        62,
+        187,
+        200,
+        241,
+        250,
+        137,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.token_mint",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.open_ts",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.k_bps",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.duration_sec",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": {
+            "defined": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "name": "settle_price",
+          "type": "u128"
+        },
+        {
+          "name": "settle_proof_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin_sweep_market",
+      "discriminator": [
+        67,
+        63,
+        252,
+        176,
+        208,
+        92,
+        126,
+        5
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "accounts": [
+            {
+              "name": "market",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      109,
+                      97,
+                      114,
+                      107,
+                      101,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.token_mint",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.open_ts",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.k_bps",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.duration_sec",
+                    "account": "Market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint_miss",
+              "writable": true
+            },
+            {
+              "name": "mint_hold",
+              "writable": true
+            },
+            {
+              "name": "mint_fake",
+              "writable": true
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "relations": [
+            "config"
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "admin_void_market",
+      "discriminator": [
+        218,
+        241,
+        38,
+        2,
+        162,
+        12,
+        67,
+        57
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.token_mint",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.open_ts",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.k_bps",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.duration_sec",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "admin_withdraw_fees",
+      "discriminator": [
+        236,
+        186,
+        208,
+        151,
+        204,
+        142,
+        168,
+        30
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  115,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "public_finalize_market",
+      "discriminator": [
+        112,
+        221,
+        135,
+        14,
+        89,
+        62,
+        105,
+        224
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.token_mint",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.open_ts",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.k_bps",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.duration_sec",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "public_void_market",
+      "discriminator": [
+        215,
+        96,
+        33,
+        126,
+        6,
+        147,
+        114,
+        15
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.token_mint",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.open_ts",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.k_bps",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.duration_sec",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "resolver_create_market",
+      "discriminator": [
+        172,
+        10,
+        83,
+        10,
+        108,
+        62,
+        178,
+        215
+      ],
+      "accounts": [
+        {
+          "name": "resolver",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  58
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "args.token_mint"
+              },
+              {
+                "kind": "arg",
+                "path": "args.open_ts"
+              },
+              {
+                "kind": "arg",
+                "path": "args.k_bps"
+              },
+              {
+                "kind": "arg",
+                "path": "args.duration_sec"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint_miss",
+          "writable": true
+        },
+        {
+          "name": "mint_hold",
+          "writable": true
+        },
+        {
+          "name": "mint_fake",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint",
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateMarketArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "resolver_flag_review",
+      "discriminator": [
+        199,
+        192,
+        95,
+        35,
+        0,
+        187,
+        137,
+        225
+      ],
+      "accounts": [
+        {
+          "name": "resolver",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.token_mint",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.open_ts",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.k_bps",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.duration_sec",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "resolver_propose_outcome",
+      "discriminator": [
+        137,
+        138,
+        140,
+        217,
+        89,
+        141,
+        112,
+        124
+      ],
+      "accounts": [
+        {
+          "name": "resolver",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.token_mint",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.open_ts",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.k_bps",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.duration_sec",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": {
+            "defined": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "name": "settle_price",
+          "type": "u128"
+        },
+        {
+          "name": "settle_proof_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "user_buy",
+      "discriminator": [
+        90,
+        234,
+        206,
+        165,
+        93,
+        56,
+        248,
+        213
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "accounts": [
+            {
+              "name": "market",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      109,
+                      97,
+                      114,
+                      107,
+                      101,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.token_mint",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.open_ts",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.k_bps",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.duration_sec",
+                    "account": "Market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint_miss",
+              "writable": true
+            },
+            {
+              "name": "mint_hold",
+              "writable": true
+            },
+            {
+              "name": "mint_fake",
+              "writable": true
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  115,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_outcome",
+          "docs": [
+            "The user's account for the traded outcome; its mint is checked in the handler."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": {
+            "defined": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "max_cost",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "user_merge_set",
+      "discriminator": [
+        226,
+        125,
+        33,
+        200,
+        21,
+        2,
+        96,
+        58
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "accounts": [
+            {
+              "name": "market",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      109,
+                      97,
+                      114,
+                      107,
+                      101,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.token_mint",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.open_ts",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.k_bps",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.duration_sec",
+                    "account": "Market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint_miss",
+              "writable": true
+            },
+            {
+              "name": "mint_hold",
+              "writable": true
+            },
+            {
+              "name": "mint_fake",
+              "writable": true
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_miss",
+          "writable": true
+        },
+        {
+          "name": "user_hold",
+          "writable": true
+        },
+        {
+          "name": "user_fake",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "user_mint_set",
+      "discriminator": [
+        243,
+        120,
+        138,
+        134,
+        108,
+        213,
+        54,
+        194
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "accounts": [
+            {
+              "name": "market",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      109,
+                      97,
+                      114,
+                      107,
+                      101,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.token_mint",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.open_ts",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.k_bps",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.duration_sec",
+                    "account": "Market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint_miss",
+              "writable": true
+            },
+            {
+              "name": "mint_hold",
+              "writable": true
+            },
+            {
+              "name": "mint_fake",
+              "writable": true
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_miss",
+          "writable": true
+        },
+        {
+          "name": "user_hold",
+          "writable": true
+        },
+        {
+          "name": "user_fake",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "user_redeem",
+      "discriminator": [
+        203,
+        196,
+        149,
+        55,
+        97,
+        98,
+        24,
+        87
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "accounts": [
+            {
+              "name": "market",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      109,
+                      97,
+                      114,
+                      107,
+                      101,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.token_mint",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.open_ts",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.k_bps",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.duration_sec",
+                    "account": "Market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint_miss",
+              "writable": true
+            },
+            {
+              "name": "mint_hold",
+              "writable": true
+            },
+            {
+              "name": "mint_fake",
+              "writable": true
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_outcome",
+          "docs": [
+            "Its mint is checked in the handler against the outcome redeemed."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": {
+            "defined": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "user_sell",
+      "discriminator": [
+        101,
+        147,
+        202,
+        252,
+        228,
+        93,
+        188,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "accounts": [
+            {
+              "name": "market",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      109,
+                      97,
+                      114,
+                      107,
+                      101,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.token_mint",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.open_ts",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.k_bps",
+                    "account": "Market"
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market.duration_sec",
+                    "account": "Market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint_miss",
+              "writable": true
+            },
+            {
+              "name": "mint_hold",
+              "writable": true
+            },
+            {
+              "name": "mint_fake",
+              "writable": true
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116,
+                      58
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "market"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  115,
+                  58
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "user_usdc",
+          "writable": true
+        },
+        {
+          "name": "user_outcome",
+          "docs": [
+            "The user's account for the traded outcome; its mint is checked in the handler."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": {
+            "defined": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "min_return",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "FeesWithdrawn",
+      "discriminator": [
+        234,
+        15,
+        0,
+        119,
+        148,
+        241,
+        40,
+        21
+      ]
+    },
+    {
+      "name": "MarketCreated",
+      "discriminator": [
+        88,
+        184,
+        130,
+        231,
+        226,
+        84,
+        6,
+        58
+      ]
+    },
+    {
+      "name": "MarketFinalized",
+      "discriminator": [
+        83,
+        62,
+        66,
+        204,
+        37,
+        76,
+        234,
+        179
+      ]
+    },
+    {
+      "name": "MarketFlagged",
+      "discriminator": [
+        38,
+        21,
+        9,
+        152,
+        201,
+        203,
+        243,
+        65
+      ]
+    },
+    {
+      "name": "MarketSwept",
+      "discriminator": [
+        5,
+        246,
+        135,
+        203,
+        78,
+        240,
+        3,
+        251
+      ]
+    },
+    {
+      "name": "MarketVoided",
+      "discriminator": [
+        217,
+        12,
+        138,
+        39,
+        108,
+        75,
+        89,
+        26
+      ]
+    },
+    {
+      "name": "OutcomeProposed",
+      "discriminator": [
+        100,
+        79,
+        89,
+        60,
+        234,
+        81,
+        68,
+        43
+      ]
+    },
+    {
+      "name": "Redeemed",
+      "discriminator": [
+        14,
+        29,
+        183,
+        71,
+        31,
+        165,
+        107,
+        38
+      ]
+    },
+    {
+      "name": "Traded",
+      "discriminator": [
+        225,
+        202,
+        73,
+        175,
+        147,
+        43,
+        160,
+        150
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotAdmin",
+      "msg": "Signer is not the admin"
+    },
+    {
+      "code": 6001,
+      "name": "NotResolver",
+      "msg": "Signer is not the resolver"
+    },
+    {
+      "code": 6002,
+      "name": "NotUpgradeAuthority",
+      "msg": "Signer is not the program's upgrade authority"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidConfig",
+      "msg": "Invalid config value"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidMarketParams",
+      "msg": "Invalid market parameters"
+    },
+    {
+      "code": 6005,
+      "name": "OpenTsInPast",
+      "msg": "open_ts is in the past"
+    },
+    {
+      "code": 6006,
+      "name": "MarketNotOpen",
+      "msg": "Market is not open"
+    },
+    {
+      "code": 6007,
+      "name": "TradingClosed",
+      "msg": "Trading closed at close_ts"
+    },
+    {
+      "code": 6008,
+      "name": "MarketNotClosed",
+      "msg": "Market has not reached close_ts"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidTransition",
+      "msg": "Transition not allowed from the current state"
+    },
+    {
+      "code": 6010,
+      "name": "ChallengePeriodOver",
+      "msg": "Challenge period is over"
+    },
+    {
+      "code": 6011,
+      "name": "ChallengePeriodActive",
+      "msg": "Challenge period is still running"
+    },
+    {
+      "code": 6012,
+      "name": "NotRedeemable",
+      "msg": "Market is not finalized or voided"
+    },
+    {
+      "code": 6013,
+      "name": "ZeroAmount",
+      "msg": "Amount must be greater than zero"
+    },
+    {
+      "code": 6014,
+      "name": "TradeLimitExceeded",
+      "msg": "Amount exceeds the per-trade limit"
+    },
+    {
+      "code": 6015,
+      "name": "SlippageCost",
+      "msg": "Cost exceeds max_cost"
+    },
+    {
+      "code": 6016,
+      "name": "SlippageReturn",
+      "msg": "Return is below min_return"
+    },
+    {
+      "code": 6017,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow or value out of range"
+    },
+    {
+      "code": 6018,
+      "name": "Insolvent",
+      "msg": "Vault holds less than the market owes"
+    },
+    {
+      "code": 6019,
+      "name": "TradingNotOpen",
+      "msg": "Trading has not started: open_ts not reached"
+    },
+    {
+      "code": 6020,
+      "name": "TimeoutNotReached",
+      "msg": "The timeout that allows this has not passed"
+    }
+  ],
+  "types": [
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "resolver",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "docs": [
+              "USDC token account the market subsidy comes from; the resolver signs for it."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "challenge_period_sec",
+            "type": "i64"
+          },
+          {
+            "name": "max_trade_amount",
+            "docs": [
+              "Largest outcome-token amount (base units) one buy or sell may move."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "resolve_timeout_sec",
+            "docs": [
+              "Anyone may void a market still Open this long after close_ts."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "review_timeout_sec",
+            "docs": [
+              "Anyone may void a market UnderReview this long after it was flagged."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "fee_vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateMarketArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "reference_pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "open_ts",
+            "type": "i64"
+          },
+          {
+            "name": "k_bps",
+            "type": "u16"
+          },
+          {
+            "name": "duration_sec",
+            "type": "u32"
+          },
+          {
+            "name": "p0",
+            "docs": [
+              "USD × 10^18, stored only."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "k",
+            "docs": [
+              "USD × 10^18, stored only."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "b",
+            "docs": [
+              "LMSR liquidity in micro-USDC, within lmsr::B_MIN..=lmsr::B_MAX."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "open_proof_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeesWithdrawn",
+      "docs": [
+        "Fees moved from the fee vault to the treasury."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitConfigArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolver",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "challenge_period_sec",
+            "type": "i64"
+          },
+          {
+            "name": "max_trade_amount",
+            "type": "u64"
+          },
+          {
+            "name": "resolve_timeout_sec",
+            "type": "i64"
+          },
+          {
+            "name": "review_timeout_sec",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Market",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "reference_pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "p0",
+            "docs": [
+              "Opening price and level, USD × 10^18. Stored for clients; never computed on."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "k",
+            "type": "u128"
+          },
+          {
+            "name": "k_bps",
+            "type": "u16"
+          },
+          {
+            "name": "duration_sec",
+            "type": "u32"
+          },
+          {
+            "name": "open_ts",
+            "type": "i64"
+          },
+          {
+            "name": "close_ts",
+            "type": "i64"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "MarketState"
+              }
+            }
+          },
+          {
+            "name": "open_proof_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "settle_proof_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "settle_price",
+            "docs": [
+              "Settle price, USD × 10^18. Stored only."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "b",
+            "docs": [
+              "LMSR liquidity in micro-USDC."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "q",
+            "docs": [
+              "Net outcome tokens issued by the LMSR. Negative after users sell tokens",
+              "they got from a mint set."
+            ],
+            "type": {
+              "array": [
+                "i64",
+                3
+              ]
+            }
+          },
+          {
+            "name": "p_close",
+            "docs": [
+              "Prices frozen when the market leaves `Open`, Q64.64, Σ ≤ 1."
+            ],
+            "type": {
+              "array": [
+                "u128",
+                3
+              ]
+            }
+          },
+          {
+            "name": "review_started_at",
+            "docs": [
+              "When the market last entered UnderReview; 0 if never."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "mint_bumps",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "open_ts",
+            "type": "i64"
+          },
+          {
+            "name": "close_ts",
+            "type": "i64"
+          },
+          {
+            "name": "k_bps",
+            "type": "u16"
+          },
+          {
+            "name": "duration_sec",
+            "type": "u32"
+          },
+          {
+            "name": "b",
+            "type": "u64"
+          },
+          {
+            "name": "subsidy",
+            "docs": [
+              "USDC moved from the treasury to the vault."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketFinalized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": {
+              "defined": {
+                "name": "Outcome"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketFlagged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketState",
+      "docs": [
+        "Market lifecycle. Each variant carries only what is valid in that state.",
+        "",
+        "```text",
+        "Open ──(close_ts passed)──> Proposed ──(challenge over, anyone)──> Finalized",
+        "│                          │   ▲   └──(admin, inside challenge)──> Voided",
+        "│   (flag, inside challenge) ▼ │ (resolver proposes again)",
+        "├──(close_ts passed)──> UnderReview ──(admin, or anyone after review timeout)──> Voided",
+        "└──(anyone, close_ts + resolve timeout)──> Voided",
+        "```",
+        "An admin override keeps the state Proposed and restarts the challenge period."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Proposed",
+            "fields": [
+              {
+                "name": "outcome",
+                "type": {
+                  "defined": {
+                    "name": "Outcome"
+                  }
+                }
+              },
+              {
+                "name": "challenge_ends_at",
+                "type": "i64"
+              }
+            ]
+          },
+          {
+            "name": "UnderReview"
+          },
+          {
+            "name": "Finalized",
+            "fields": [
+              {
+                "name": "outcome",
+                "type": {
+                  "defined": {
+                    "name": "Outcome"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "Voided"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketSwept",
+      "docs": [
+        "Surplus moved from a resolved market's vault to the treasury."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "liability",
+            "docs": [
+              "What the vault still holds for token holders."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketVoided",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "p_close",
+            "type": {
+              "array": [
+                "u128",
+                3
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Outcome",
+      "docs": [
+        "The three outcomes. A Borsh enum, so an index outside 0..3 cannot be decoded."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Miss"
+          },
+          {
+            "name": "Hold"
+          },
+          {
+            "name": "Fake"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomeProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": {
+              "defined": {
+                "name": "Outcome"
+              }
+            }
+          },
+          {
+            "name": "settle_price",
+            "type": "u128"
+          },
+          {
+            "name": "settle_proof_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "challenge_ends_at",
+            "type": "i64"
+          },
+          {
+            "name": "by_admin",
+            "docs": [
+              "True when the admin overrode the resolver's proposal."
+            ],
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Redeemed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": {
+              "defined": {
+                "name": "Outcome"
+              }
+            }
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TradeKind",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Buy",
+            "fields": [
+              {
+                "name": "outcome",
+                "type": {
+                  "defined": {
+                    "name": "Outcome"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "Sell",
+            "fields": [
+              {
+                "name": "outcome",
+                "type": {
+                  "defined": {
+                    "name": "Outcome"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "MintSet"
+          },
+          {
+            "name": "MergeSet"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Traded",
+      "docs": [
+        "Every buy, sell, mint set and merge set."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": {
+              "defined": {
+                "name": "TradeKind"
+              }
+            }
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Outcome tokens moved (of each outcome for a set)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "usdc",
+            "docs": [
+              "USDC into the vault (buy, mint set) or out of it (sell, merge set), fee excluded."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "q",
+            "docs": [
+              "LMSR state after the trade."
+            ],
+            "type": {
+              "array": [
+                "i64",
+                3
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

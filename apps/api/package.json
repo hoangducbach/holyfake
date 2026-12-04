@@ -7,11 +7,13 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@holyfake/client": "workspace:*",
     "@holyfake/config": "workspace:*",
     "@holyfake/core": "workspace:*",
     "@holyfake/db": "workspace:*",
     "@hono/node-server": "^2.1.11",
     "@hono/zod-validator": "^0.9.1",
+    "@solana/kit": "^8.6.0",
     "hono": "^4.13.23",
     "postgres": "^4.2.0",
     "tsx": "^4.23.15",
