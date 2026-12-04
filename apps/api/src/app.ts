@@ -12,9 +12,11 @@ import { isAddress } from "@solana/kit";
 import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
+import { type Blockhash, createActionsApp } from "./blinks";
 import type { ChainReader } from "./chain-reader";
 import { buildChainViews } from "./chain-views";
 import { createFaucetLimiter, type FaucetLimiter } from "./faucet-limiter";
+import { createIpLimiter, type IpLimiter } from "./ip-limiter";
 import { ATTRIBUTION, toMarketResponse } from "./market-response";
 import type { MarketRepo } from "./markets";
 
@@ -31,6 +33,9 @@ export type AppDeps = {
   /** Sends the test USDC. null or absent: POST /faucet answers 503 faucet_off. */
   faucet?: FaucetMinter | null;
   faucetLimiter?: FaucetLimiter;
+  /** A recent blockhash for the unsigned transactions of POST /actions/markets/:id/buy. */
+  latestBlockhash?: () => Promise<Blockhash>;
+  actionsLimiter?: IpLimiter;
 };
 
 /** One faucet grant: sent, or refused because the resolver wallet is too low to give anything. */
@@ -58,9 +63,14 @@ export function createApp({
   chain,
   faucet,
   faucetLimiter = createFaucetLimiter({ ...config.faucet, now }),
+  latestBlockhash,
+  actionsLimiter = createIpLimiter({ perMinute: config.blinks.perIpPerMinute, now }),
 }: AppDeps) {
   const app = new Hono();
-  app.use(cors({ origin: webOrigin, exposeHeaders: [PROOF_SHA256_HEADER] }));
+  // Solana Actions must be callable from any origin (the spec's CORS rules), the rest of the API
+  // only from the web. Each route group sets its own headers, so the web CORS skips the actions.
+  const webCors = cors({ origin: webOrigin, exposeHeaders: [PROOF_SHA256_HEADER] });
+  app.use(async (c, next) => (isActionsPath(c.req.path) ? next() : webCors(c, next)));
 
   app.get("/health", async (c) => {
     try {
@@ -131,6 +141,19 @@ export function createApp({
     });
 
     /** The stored proof byte for byte: its sha256 is what goes on chain, so it must not be re-serialised. */
+    app.route(
+      "/",
+      createActionsApp({
+        markets,
+        chain,
+        now,
+        challengePeriodSec,
+        latestBlockhash,
+        limiter: actionsLimiter,
+        clientIp,
+      }),
+    );
+
     app.get("/markets/:id/proof", zValidator("param", idParams, invalidId), async (c) => {
       const proof = await markets.proof(c.req.valid("param").id);
       if (!proof) {
@@ -180,6 +203,10 @@ export function createApp({
   });
 
   return app;
+}
+
+function isActionsPath(path: string): boolean {
+  return path === "/actions.json" || path === "/actions" || path.startsWith("/actions/");
 }
 
 function clientIp(c: Context): string {

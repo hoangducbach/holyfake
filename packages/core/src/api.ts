@@ -150,5 +150,47 @@ export const candleListSchema = z.object({
 });
 export type CandleList = z.infer<typeof candleListSchema>;
 
+/**
+ * Solana Actions (Blinks), as in actions-spec 2.4: https://github.com/solana-developers/solana-actions
+ * A fatal error is any 4xx or 5xx status with this body.
+ */
+export const actionErrorSchema = z.object({ message: z.string() });
+export type ActionError = z.infer<typeof actionErrorSchema>;
+
+export const actionParameterSchema = z.object({
+  type: z.literal("number"),
+  name: z.string(),
+  label: z.string(),
+  required: z.boolean(),
+  min: z.number(),
+  max: z.number(),
+});
+
+export const linkedActionSchema = z.object({
+  type: z.literal("transaction"),
+  href: z.string(),
+  label: z.string(),
+  parameters: z.array(actionParameterSchema).optional(),
+});
+
+/** Response of `GET /actions/markets/:id`. */
+export const actionGetResponseSchema = z.object({
+  type: z.literal("action"),
+  icon: z.string(),
+  title: z.string(),
+  description: z.string(),
+  label: z.string(),
+  links: z.object({ actions: z.array(linkedActionSchema) }),
+});
+export type ActionGetResponse = z.infer<typeof actionGetResponseSchema>;
+
+/** Response of `POST /actions/markets/:id/buy`: `transaction` is base64, unsigned. */
+export const actionPostResponseSchema = z.object({
+  type: z.literal("transaction"),
+  transaction: z.string(),
+  message: z.string(),
+});
+export type ActionPostResponse = z.infer<typeof actionPostResponseSchema>;
+
 /** Response header of `GET /markets/:id/proof` that carries the sha256 of the body. */
 export const PROOF_SHA256_HEADER = "X-Proof-Sha256";

@@ -92,6 +92,30 @@ export const configSchema = z.object({
     /** The faucet refuses when the resolver wallet, which pays for markets, holds less than this. */
     resolverMinSol: z.number().positive(),
   }),
+  /** Solana Actions (Blinks): GET and POST /actions/markets/:id. */
+  blinks: z
+    .object({
+      /** Preset buy buttons, USDC. */
+      presetsUsdc: z.array(z.number().positive()).min(1),
+      /** Range of a buy's USDC amount, custom amounts included. */
+      minUsdc: z.number().positive(),
+      maxUsdc: z.number().positive(),
+      /** max_cost is the quoted total plus this much. */
+      slippageBps: bps,
+      /** POST requests per client IP per minute. */
+      perIpPerMinute: positiveInt,
+      /** Value of the X-Action-Version header: the actions-spec release this follows. */
+      actionVersion: z.string().min(1),
+      /** CAIP-2 id sent in X-Blockchain-Ids. Tells clients which cluster the transactions are for. */
+      blockchainId: z.string().min(1),
+    })
+    .refine(
+      (b) => b.minUsdc <= b.maxUsdc && b.presetsUsdc.every((p) => p >= b.minUsdc && p <= b.maxUsdc),
+      {
+        message: "presetsUsdc must lie within minUsdc..maxUsdc",
+        path: ["presetsUsdc"],
+      },
+    ),
 });
 
 export type HolyfakeConfig = z.infer<typeof configSchema>;
@@ -148,5 +172,15 @@ export const config: HolyfakeConfig = configSchema.parse({
     perIpPerHour: 5,
     sol: 0.02,
     resolverMinSol: 0.5,
+  },
+  blinks: {
+    presetsUsdc: [5, 10],
+    minUsdc: 1,
+    maxUsdc: 100,
+    slippageBps: 100,
+    perIpPerMinute: 10,
+    actionVersion: "2.4",
+    // Devnet genesis hash in CAIP-2 form (BLOCKCHAIN_IDS.devnet in @solana/actions).
+    blockchainId: "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
   },
 });

@@ -67,6 +67,10 @@ async function startFaucet(): Promise<FaucetMinter | null> {
 const app = createApp({
   chain,
   faucet: await startFaucet(),
+  // Unsigned transactions for the Solana Actions routes need a recent blockhash. No key is used.
+  latestBlockhash: rpc
+    ? async () => (await rpc.getLatestBlockhash({ commitment: "confirmed" }).send()).value
+    : undefined,
   checkDb: async () => {
     await sql`select 1`;
   },
