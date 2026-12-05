@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { ImageResponse } from "next/og";
 import {
   cardFonts,
@@ -9,6 +10,15 @@ import {
 import { labels } from "@/data/labels";
 import type { Outcome } from "@/data/types";
 
+const LOGO = { width: 200, height: 150 } as const;
+let logo: Promise<string> | undefined;
+
+/** The logo for dark backgrounds, as a data URL Satori can draw. Read from disk once. */
+const readLogo = () =>
+  readFile(new URL("../../../public/brand/logo-dark.svg", import.meta.url)).then(
+    (svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`,
+  );
+
 const outcomes: Outcome[] = ["miss", "hold", "fake"];
 
 /**
@@ -16,6 +26,8 @@ const outcomes: Outcome[] = ["miss", "hold", "fake"];
  * results. The same image for every request, so caches may keep it.
  */
 export async function GET() {
+  logo ??= readLogo();
+  const src = await logo;
   return new ImageResponse(
     <div
       style={{
@@ -32,8 +44,12 @@ export async function GET() {
         fontSize: 32,
       }}
     >
-      <div style={{ display: "flex", fontSize: 56, fontWeight: 700, color: theme.accent }}>
-        {labels.appName}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", fontSize: 56, fontWeight: 700, color: theme.accent }}>
+          {labels.appName}
+        </div>
+        {/* biome-ignore lint/performance/noImgElement: Satori draws a plain img; next/image does not apply */}
+        <img alt="" height={LOGO.height} src={src} width={LOGO.width} />
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 36 }}>
