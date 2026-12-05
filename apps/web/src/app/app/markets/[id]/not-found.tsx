@@ -2,6 +2,7 @@ import { buttonVariants, EmptyState } from "@heroui/react";
 import { SearchX } from "lucide-react";
 import NextLink from "next/link";
 import { labels } from "@/data/labels";
+import { appHref } from "@/lib/routes";
 
 export default function MarketNotFound() {
   return (
@@ -11,7 +12,7 @@ export default function MarketNotFound() {
         <h1 className="text-2xl font-semibold text-foreground">{labels.market.notFoundTitle}</h1>
         <p className="text-base text-muted">{labels.market.notFoundBody}</p>
       </div>
-      <NextLink className={buttonVariants({ variant: "secondary", size: "lg" })} href="/app">
+      <NextLink className={buttonVariants({ variant: "secondary", size: "lg" })} href={appHref()}>
         {labels.market.backToMarkets}
       </NextLink>
     </EmptyState>

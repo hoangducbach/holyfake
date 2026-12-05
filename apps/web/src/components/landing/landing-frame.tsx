@@ -7,6 +7,7 @@ import { labels } from "@/data/labels";
 import { landingLabels } from "@/data/landing-labels";
 import { tone } from "./palette";
 import { Reveal } from "./reveal";
+import { appHref } from "@/lib/routes";
 
 const { header, footer } = landingLabels;
 
@@ -29,7 +30,7 @@ export function LandingHeader() {
             {header.docs}
           </NextLink>
           <ThemeSwitch />
-          <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href="/app">
+          <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href={appHref()}>
             {header.openApp}
           </NextLink>
         </nav>
@@ -49,7 +50,7 @@ export function LandingFooter() {
           <p>{footer.network}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <NextLink className="inline-flex min-h-11 items-center hover:underline" href="/app">
+          <NextLink className="inline-flex min-h-11 items-center hover:underline" href={appHref()}>
             {footer.app}
           </NextLink>
           <NextLink className="inline-flex min-h-11 items-center hover:underline" href="/docs">

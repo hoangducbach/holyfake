@@ -20,6 +20,7 @@ import { OutcomeChip } from "./outcome";
 import { PnlValue } from "./pnl";
 import { ShareButton } from "./share-button";
 import { useClock } from "./time";
+import { appHref } from "@/lib/routes";
 
 export type PositionRow = {
   market: Market & { chain: MarketChain };
@@ -155,7 +156,7 @@ function Action({ row, fullWidth = false }: { row: PositionRow; fullWidth?: bool
       <NextLink
         aria-label={labels.positions.viewMarket(market.token.symbol)}
         className={buttonVariants({ variant: "tertiary", size: "lg", fullWidth })}
-        href={`/app/markets/${market.id}`}
+        href={appHref(`/markets/${market.id}`)}
       >
         {labels.positions.view}
       </NextLink>
@@ -169,7 +170,7 @@ function MarketName({ market }: { market: Market }) {
     <div className="flex items-center gap-3">
       <TokenAvatar size="sm" token={market.token} />
       <div className="flex flex-col">
-        <NextLink className="font-medium hover:underline" href={`/app/markets/${market.id}`}>
+        <NextLink className="font-medium hover:underline" href={appHref(`/markets/${market.id}`)}>
           {market.token.symbol}
         </NextLink>
         <span className="text-sm text-muted tabular-nums">

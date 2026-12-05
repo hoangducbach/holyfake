@@ -24,7 +24,7 @@ export async function shareMetadata(id: string, rawAmount: string | null): Promi
     const outcome = market && finalOutcome(market, Math.floor(Date.now() / 1000));
     if (!market || !outcome) return {};
 
-    const origin = siteOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+    const origin = siteOrigin(process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL);
     const title = labels.share.metaTitle(
       displaySymbol(market.token.symbol, market.token.address),
       labels.market.target(formatKLevel(market.kBps), formatDuration(market.durationSec)),

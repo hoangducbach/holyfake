@@ -79,6 +79,8 @@ services:
         NEXT_PUBLIC_SOLANA_RPC_URL: ${NEXT_PUBLIC_SOLANA_RPC_URL:-https://api.devnet.solana.com}
         # The public address of this site, for share links and the card preview tags.
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        # Set to give the app its own host (https://app.example.com). Empty: the app lives under /app.
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
         # Set to 1 only for a local test build: adds the in-browser "Test wallet". Never in a deployed build.
         NEXT_PUBLIC_DEV_WALLET: ${NEXT_PUBLIC_DEV_WALLET:-}
     environment:

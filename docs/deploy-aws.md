@@ -29,13 +29,12 @@ In the EC2 console, **Launch instance**:
 Then **Elastic IPs → Allocate → Associate** with the instance, so the address survives a restart.
 
 ## 2. Pick the host names
+| You have | Site | App | API |
+|---|---|---|---|
+| A domain | `holyfake.live` | `app.holyfake.live` | `api.holyfake.live` |
+| No domain, IP `1.2.3.4` | `1-2-3-4.sslip.io` | `app.1-2-3-4.sslip.io` | `api.1-2-3-4.sslip.io` |
 
-| You have | Site | API |
-|---|---|---|
-| A domain | `holyfake.example.com` | `api.holyfake.example.com` |
-| No domain, IP `1.2.3.4` | `1-2-3-4.sslip.io` | `api.1-2-3-4.sslip.io` |
-
-With a domain, add two **A records** that point both names to the Elastic IP.
+With a domain, add three **A records** that point the three names to the Elastic IP. The site shows the landing page and the docs; the app host shows the markets at its root.
 
 ## 3. Prepare the server
 
@@ -55,13 +54,15 @@ From your own machine, copy `.env` to the server. It never goes through git.
 scp -i holyfake.pem .env ubuntu@<elastic-ip>:~/holyfake/.env
 ```
 
-On the server, edit `~/holyfake/.env` and set these five lines to your host names:
+On the server, edit `~/holyfake/.env` and set these seven lines to your host names:
 
 ```sh
-WEB_ORIGIN=https://<site>
+WEB_ORIGIN=https://<app>
+NEXT_PUBLIC_APP_URL=https://<app>
 NEXT_PUBLIC_SITE_URL=https://<site>
 NEXT_PUBLIC_API_URL=https://<api>
 SITE_DOMAIN=<site>
+APP_DOMAIN=<app>
 API_DOMAIN=<api>
 ```
 
@@ -84,7 +85,7 @@ The first build takes 10 to 15 minutes. Caddy gets the certificates on the first
 | Check | Expect |
 |---|---|
 | `https://<site>` | the landing page, with a padlock |
-| `https://<site>/app` | markets appear within about 15 minutes of the first start |
+| `https://<app>` | markets appear within about 15 minutes of the first start |
 | `https://<api>/health` | `{"status":"ok"}` |
 | `docker compose -f compose.yaml -f compose.aws.yaml ps` | five services running |
 | `docker compose logs resolver --tail 50` | no repeating errors |

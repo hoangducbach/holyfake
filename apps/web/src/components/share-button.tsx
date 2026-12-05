@@ -54,7 +54,7 @@ export function ShareButton({
         durationSec: market.durationSec,
         odds,
       }),
-      `${siteOrigin(process.env.NEXT_PUBLIC_SITE_URL)}${shareMarketPath(market.id, amount)}`,
+      `${siteOrigin(process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL)}${shareMarketPath(market.id, amount)}`,
     );
 
   return (

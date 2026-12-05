@@ -2,6 +2,7 @@ import type { Market, Outcome } from "@/data/types";
 import { labels } from "../data/labels";
 import { formatDuration, formatKLevel, formatPercent } from "./format";
 import type { PositionStatus } from "./positions";
+import { appPath } from "./routes";
 
 /** One million USDC in micro-USDC, less one. Nothing a person can win here is larger. */
 export const MAX_SHARE_MICRO = 999_999_999_999n;
@@ -24,11 +25,11 @@ const withAmount = (path: string, amount: bigint | null) =>
   amount === null ? path : `${path}?w=${amount}`;
 
 export const shareImagePath = (marketId: string, amount: bigint | null) =>
-  withAmount(`/app/markets/${marketId}/share-card`, amount);
+  withAmount(appPath(`/markets/${marketId}/share-card`), amount);
 
 /** The page that is shared. Its meta tags point at the image with the same amount. */
 export const shareMarketPath = (marketId: string, amount: bigint | null) =>
-  withAmount(`/app/markets/${marketId}`, amount);
+  withAmount(appPath(`/markets/${marketId}`), amount);
 
 /**
  * The result a card may show: the market is finalized, or proposed with its challenge period over

@@ -5,6 +5,7 @@ import { TriangleAlert } from "lucide-react";
 import NextLink from "next/link";
 import { useEffect } from "react";
 import { labels } from "@/data/labels";
+import { appHref } from "@/lib/routes";
 
 /**
  * When one part of a page fails, the header and footer stay and this takes the page's place, so
@@ -27,7 +28,7 @@ export default function PageError({ error, retry }: { error: unknown; retry: () 
           <Button size="lg" variant="primary" onPress={retry}>
             {labels.pageError.tryAgain}
           </Button>
-          <NextLink className={buttonVariants({ variant: "secondary", size: "lg" })} href="/app">
+          <NextLink className={buttonVariants({ variant: "secondary", size: "lg" })} href={appHref()}>
             {labels.market.backToMarkets}
           </NextLink>
         </div>

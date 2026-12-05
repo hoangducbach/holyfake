@@ -21,6 +21,7 @@ import { shortAddress } from "@/lib/format";
 import { disconnectWallet } from "./disconnect";
 import { useTestFunds } from "./test-funds";
 import { useWallet } from "./wallet-provider";
+import { appHref } from "@/lib/routes";
 
 function WalletAvatar({ wallet, size }: { wallet: UiWallet; size: "sm" | "md" }) {
   return (
@@ -142,7 +143,7 @@ function ConnectedProfile({ address, wallet }: { address: string; wallet: UiWall
             </Button>
             <NextLink
               className={`${buttonVariants({ variant: "tertiary", size: "lg", fullWidth: true })} min-h-11`}
-              href="/app/positions"
+              href={appHref("/positions")}
               onClick={() => setOpen(false)}
             >
               <LayoutList aria-hidden className="size-4" />

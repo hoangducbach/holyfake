@@ -4,22 +4,27 @@ import { buttonVariants } from "@heroui/react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { labels } from "@/data/labels";
+import { appHref, appPath, siteHref } from "@/lib/routes";
+
+const markets = appPath();
+const marketPages = appPath("/markets");
+const positions = appPath("/positions");
 
 const items = [
   {
-    href: "/app",
+    href: appHref(),
     label: labels.shell.markets,
-    match: (p: string) => p === "/app" || p.startsWith("/app/markets"),
+    match: (p: string) => p === markets || p.startsWith(marketPages),
   },
   {
-    href: "/docs",
+    href: appHref("/positions"),
+    label: labels.shell.positions,
+    match: (p: string) => p.startsWith(positions),
+  },
+  {
+    href: siteHref("/docs"),
     label: labels.shell.docs,
     match: (p: string) => p.startsWith("/docs"),
-  },
-  {
-    href: "/app/positions",
-    label: labels.shell.positions,
-    match: (p: string) => p.startsWith("/app/positions"),
   },
 ];
 

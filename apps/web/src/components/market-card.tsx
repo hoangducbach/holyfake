@@ -9,6 +9,7 @@ import { LiveValue } from "./motion";
 import { OutcomeIcon, outcomeStyle } from "./outcome";
 import { OutcomeResult } from "./outcome-result";
 import { StaleNote, TimeLeftBar } from "./time";
+import { appHref } from "@/lib/routes";
 
 /** The four prices in a 2x2 grid. Space is tight, so the numbers drop the unit and one line names it. */
 export function PriceList({ prices }: { prices: OutcomePrices }) {
@@ -79,7 +80,7 @@ export function MarketCard({ market }: { market: Market }) {
                 labels.market.target(kLevel, duration),
               )}
               className="after:absolute after:inset-0 focus-visible:outline-none"
-              href={`/app/markets/${market.id}`}
+              href={appHref(`/markets/${market.id}`)}
             >
               {market.token.symbol}
             </NextLink>

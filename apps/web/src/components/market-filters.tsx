@@ -31,6 +31,7 @@ import {
   statusOptions,
 } from "@/lib/filters";
 import { formatDuration, formatKLevel } from "@/lib/format";
+import { appPath } from "@/lib/routes";
 
 /** How long typing rests before it reaches the URL. */
 const SEARCH_DEBOUNCE_MS = 250;
@@ -219,13 +220,13 @@ export function MarketFilters({ query, count }: { query: MarketQuery; count: num
     const next = { ...latest.current, ...patch };
     latest.current = next;
     const search = serializeQuery(next);
-    router[how](search ? `/app?${search}` : "/app", { scroll: false });
+    router[how](search ? `${appPath()}?${search}` : appPath(), { scroll: false });
   };
   const goRef = useRef(go);
   goRef.current = go;
   const commitSearch = useCallback((q: string) => goRef.current({ q }, "replace"), []);
 
-  const clear = () => router.push("/app", { scroll: false });
+  const clear = () => router.push(appPath(), { scroll: false });
   const set = secondaryCount(query);
   const filtered = isFiltered(query);
 

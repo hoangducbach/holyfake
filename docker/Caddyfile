@@ -1,6 +1,7 @@
-# HTTPS for the public server. Domains come from .env (SITE_DOMAIN, API_DOMAIN).
+# HTTPS for the public server. Host names come from .env (SITE_DOMAIN, APP_DOMAIN, API_DOMAIN).
+# The site and the app are the same web server; it tells them apart by host name.
 
-{$SITE_DOMAIN} {
+{$SITE_DOMAIN}, {$APP_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy web:3000
 }

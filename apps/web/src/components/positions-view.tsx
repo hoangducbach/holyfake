@@ -16,6 +16,7 @@ import { InfoTip } from "./info-tip";
 import { LiveValue } from "./motion";
 import { PositionCards, type PositionRow, PositionsTable } from "./positions-list";
 import { useWallet } from "./wallet/wallet-provider";
+import { appHref } from "@/lib/routes";
 
 const groupOrder = { claimable: 0, waiting: 1, lost: 2 } as const;
 
@@ -129,7 +130,7 @@ export function PositionsView() {
     return (
       <Empty
         action={
-          <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href="/app">
+          <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href={appHref()}>
             {labels.positions.browse}
           </NextLink>
         }

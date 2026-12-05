@@ -20,6 +20,7 @@ import { SetsCard } from "./sets-card";
 import { StatePanel } from "./state-panel";
 import { TradesCard } from "./trades-card";
 import { LowFundsNotice } from "./wallet/test-funds";
+import { appHref } from "@/lib/routes";
 
 /** One market page layout for every state. The chart area follows `candles`: undefined while loading. */
 export function MarketDetail({
@@ -37,7 +38,7 @@ export function MarketDetail({
   const { kLevel, duration } = targetParts(market);
   return (
     <div className="flex flex-col gap-8">
-      <NextLink className={`${linkVariants().base()} w-fit text-sm`} href="/app">
+      <NextLink className={`${linkVariants().base()} w-fit text-sm`} href={appHref()}>
         <ArrowLeft aria-hidden className="size-4" />
         {labels.market.allMarkets}
       </NextLink>

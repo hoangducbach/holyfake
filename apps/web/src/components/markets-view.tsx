@@ -20,10 +20,11 @@ import { LoadAlert } from "./load-alert";
 import { MarketFilters } from "./market-filters";
 import { MarketGrid, MarketGridSkeleton, MarketSection } from "./market-grid";
 import { PageHeader } from "./page-header";
+import { appHref } from "@/lib/routes";
 
 function ClearFilters({ variant }: { variant: "secondary" | "tertiary" }) {
   return (
-    <NextLink className={buttonVariants({ variant, size: "lg" })} href="/app" scroll={false}>
+    <NextLink className={buttonVariants({ variant, size: "lg" })} href={appHref()} scroll={false}>
       {labels.markets.clearFilters}
     </NextLink>
   );

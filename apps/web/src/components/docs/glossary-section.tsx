@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { docsLabels } from "@/data/docs-labels";
 import { Reveal } from "./reveal";
 import { mutedText, Section } from "./section";
+import { appHref } from "@/lib/routes";
 
 const icons = [TrendingUp, HandCoins, Droplets, ArrowLeftRight, Layers, Scale];
 
@@ -37,7 +38,7 @@ export function GlossarySection() {
       </ul>
       <Reveal className="flex flex-wrap items-center gap-4">
         <p className="text-lg font-medium">{docsLabels.cta.text}</p>
-        <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href="/app">
+        <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href={appHref()}>
           {docsLabels.cta.markets}
         </NextLink>
       </Reveal>

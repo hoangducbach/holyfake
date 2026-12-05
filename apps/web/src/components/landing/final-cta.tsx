@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { landingLabels } from "@/data/landing-labels";
 import { SolanaMark } from "./marks";
 import { Reveal } from "./reveal";
+import { appHref } from "@/lib/routes";
 
 const { cta } = landingLabels;
 
@@ -17,7 +18,7 @@ export function FinalCta() {
             {cta.title}
           </h2>
           <div className="flex flex-wrap justify-center gap-3">
-            <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href="/app">
+            <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href={appHref()}>
               {cta.primary}
               <ArrowRight aria-hidden className="size-5" />
             </NextLink>

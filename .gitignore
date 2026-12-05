@@ -12,3 +12,6 @@ test-ledger
 programs/target/
 programs/tests/target/
 *-keypair.json
+
+# SSH keys never go in the repo.
+*.pem

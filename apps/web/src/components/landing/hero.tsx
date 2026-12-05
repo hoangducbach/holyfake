@@ -5,6 +5,7 @@ import { landingLabels } from "@/data/landing-labels";
 import { HeroCanvas } from "./hero-canvas";
 import { SolanaMark } from "./marks";
 import { tone } from "./palette";
+import { appHref } from "@/lib/routes";
 
 const { hero } = landingLabels;
 
@@ -27,7 +28,7 @@ export function Hero() {
           </h1>
           <p className={`max-w-md text-lg sm:text-xl ${tone.mutedInk}`}>{hero.sub}</p>
           <div className="flex flex-wrap gap-3">
-            <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href="/app">
+            <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href={appHref()}>
               {hero.primary}
               <ArrowRight aria-hidden className="size-5" />
             </NextLink>
