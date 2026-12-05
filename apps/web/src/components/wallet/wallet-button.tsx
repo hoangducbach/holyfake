@@ -10,7 +10,7 @@ import {
   Skeleton,
   toast,
 } from "@heroui/react";
-import { type UiWallet, useDisconnect } from "@wallet-standard/react";
+import type { UiWallet } from "@wallet-standard/react";
 import { ChevronDown, Copy, Droplets, LayoutList, LogOut, Wallet } from "lucide-react";
 import NextLink from "next/link";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import { labels } from "@/data/labels";
 import { formatMicro } from "@/lib/amounts";
 import { useWalletRead } from "@/lib/chain-queries";
 import { shortAddress } from "@/lib/format";
+import { disconnectWallet } from "./disconnect";
 import { useTestFunds } from "./test-funds";
 import { useWallet } from "./wallet-provider";
 
@@ -48,7 +49,6 @@ function ConnectedProfile({ address, wallet }: { address: string; wallet: UiWall
   const { select } = useWallet();
   const funds = useTestFunds();
   const balances = useWalletRead();
-  const [, disconnect] = useDisconnect(wallet);
   const [isOpen, setOpen] = useState(false);
   const short = shortAddress(address);
 
@@ -67,7 +67,7 @@ function ConnectedProfile({ address, wallet }: { address: string; wallet: UiWall
   const leave = () => {
     setOpen(false);
     // Forget the account even if the wallet refuses to disconnect.
-    void disconnect()
+    void disconnectWallet(wallet)
       .catch(() => {})
       .finally(() => select(undefined));
   };
@@ -120,11 +120,11 @@ function ConnectedProfile({ address, wallet }: { address: string; wallet: UiWall
             )}
             <Balance
               label={labels.wallet.solBalance}
-              value={data ? formatMicro(data.lamports / 1_000n, 3) : failed ? "â€”" : null}
+              value={data ? formatMicro(data.lamports / 1_000n, 3) : failed ? "—" : null}
             />
             <Balance
               label={labels.wallet.usdcBalance}
-              value={data ? formatMicro(data.usdc, 2) : failed ? "â€”" : null}
+              value={data ? formatMicro(data.usdc, 2) : failed ? "—" : null}
             />
           </div>
 
