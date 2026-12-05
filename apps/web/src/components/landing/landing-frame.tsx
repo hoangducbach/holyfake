@@ -19,8 +19,7 @@ export function LandingHeader() {
           className="flex min-h-11 items-center gap-2 rounded-md text-2xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-focus"
           href="/"
         >
-          <Logo />
-          <span aria-hidden className="hidden sm:inline">
+          <span aria-hidden>
             {labels.appName}
           </span>
         </NextLink>
@@ -47,7 +46,10 @@ export function LandingFooter() {
       <div
         className={`mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6 ${tone.mutedInk}`}
       >
-        <p>{footer.network}</p>
+        <div className="flex items-center gap-3">
+          <Logo className="h-10 w-auto" />
+          <p>{footer.network}</p>
+        </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <NextLink className="inline-flex min-h-11 items-center hover:underline" href="/app">
             {footer.app}

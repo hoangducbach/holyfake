@@ -1,7 +1,6 @@
 import NextLink from "next/link";
 import { labels } from "@/data/labels";
 import { WalletButton } from "../wallet/wallet-button";
-import { Logo } from "./logo";
 import { MainNav } from "./main-nav";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -13,8 +12,7 @@ export function SiteHeader() {
           className="flex items-center gap-2 rounded-md text-2xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-focus"
           href="/"
         >
-          <Logo />
-          <span aria-hidden>{labels.appName}</span>
+          {labels.appName}
         </NextLink>
         <MainNav className="order-last w-full sm:order-none sm:w-auto" />
         <div className="ml-auto flex items-center gap-4">

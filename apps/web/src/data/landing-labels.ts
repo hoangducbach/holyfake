@@ -127,22 +127,10 @@ export const landingLabels = {
   },
 
   split: {
-    title: "Split like Pendle, for pumps",
-    sub: "Pendle splits yield. Holyfake splits the price path.",
-    holyfake: {
-      name: "Holyfake",
-      source: "1 USDC",
-      caption: "One always wins, so a set costs $1 and returns $1.",
-    },
-    pendle: {
-      name: "Pendle",
-      source: "1 yield asset",
-      pt: "PT",
-      ptName: "Principal",
-      yt: "YT",
-      ytName: "Yield",
-      caption: "Principal and yield trade apart.",
-    },
+    title: "Split for pumps",
+    sub: "$1 splits into the three endings. Keep the one you believe.",
+    source: "1 USDC",
+    caption: "One always wins, so a set costs $1 and returns $1.",
   },
 
   sponsors: {
