@@ -123,6 +123,8 @@ export const errorSchema = z.object({
     "faucet_failed",
     /** The wallet that pays for markets is under its floor; the faucet gives nothing. */
     "faucet_low_funds",
+    /** `GET /markets/:id/live` on a market that is no longer open. */
+    "market_closed",
   ]),
   /** Only with `rate_limited`: seconds until the caller may try again. */
   retryAfterSec: z.number().int().positive().optional(),
@@ -191,6 +193,85 @@ export const actionPostResponseSchema = z.object({
   message: z.string(),
 });
 export type ActionPostResponse = z.infer<typeof actionPostResponseSchema>;
+
+/**
+ * `GET /markets/:id/live`: Server-Sent Events with the price of the market's reference pool.
+ * Event names are the keys of `liveEventSchemas`; each event's `data` is JSON of that schema.
+ * docs/measurements/coingecko-websocket-2026-12-05.md has the rules for opening and closing it.
+ */
+export const livePriceSchema = z.object({
+  /** USD price of the pool's base token. */
+  price: decimalString,
+  /** When the api received it. */
+  t: unixSeconds,
+  /** "ws": CoinGecko's live stream. "poll": the resolver's last polled price. */
+  source: z.enum(["ws", "poll"]),
+});
+
+/** The 1-minute candle in progress, from the live stream only. Its `c` changes until the minute ends. */
+export const liveCandleSchema = z.object({
+  /** Open time of the minute. */
+  t: unixSeconds,
+  o: decimalString,
+  h: decimalString,
+  l: decimalString,
+  c: decimalString,
+  /** USD volume so far. */
+  v: decimalString,
+});
+
+export const livePollReasonSchema = z.enum([
+  /** The api has no CoinGecko key. */
+  "no_key",
+  /** CoinGecko refused the stream (plan or key). Retried after an hour. */
+  "refused",
+  /** Today's streaming budget is spent. Live again after 00:00 UTC. */
+  "budget_spent",
+  /** Other markets' pools hold every live slot. */
+  "pool_limit",
+  /** Connecting or reconnecting. */
+  "connecting",
+]);
+
+/** Sent first, then whenever it changes. */
+export const liveStatusSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("live") }),
+  z.object({ mode: z.literal("poll"), reason: livePollReasonSchema }),
+]);
+
+/** The server ends the stream. Close the EventSource: it would otherwise reconnect by itself. */
+export const liveEndSchema = z.object({
+  reason: z.enum(["market_closed", "max_duration", "server_closing"]),
+});
+
+export const liveEventSchemas = {
+  price: livePriceSchema,
+  candle: liveCandleSchema,
+  status: liveStatusSchema,
+  end: liveEndSchema,
+} as const;
+
+/** `GET /live/stats`: today's streaming spend. Credits are estimated at 0.1 per message. */
+export const liveStatsSchema = z.object({
+  /** UTC day, YYYY-MM-DD. Counted in memory: an api restart resets it. */
+  day: z.string(),
+  messages: z.number().int(),
+  credits: z.number(),
+  creditsPerDay: z.number(),
+  budgetSpent: z.boolean(),
+  upstream: z.enum(["no_key", "idle", "connecting", "open", "retrying", "refused", "budget_spent"]),
+  pools: z.array(
+    z.object({ pool: z.string(), viewers: z.number().int(), subscribed: z.boolean() }),
+  ),
+  streams: z.number().int(),
+});
+
+export type LivePrice = z.infer<typeof livePriceSchema>;
+export type LiveCandle = z.infer<typeof liveCandleSchema>;
+export type LiveStatus = z.infer<typeof liveStatusSchema>;
+export type LivePollReason = z.infer<typeof livePollReasonSchema>;
+export type LiveEnd = z.infer<typeof liveEndSchema>;
+export type LiveStats = z.infer<typeof liveStatsSchema>;
 
 /** Response header of `GET /markets/:id/proof` that carries the sha256 of the body. */
 export const PROOF_SHA256_HEADER = "X-Proof-Sha256";

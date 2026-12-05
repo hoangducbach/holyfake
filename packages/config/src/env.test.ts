@@ -32,6 +32,13 @@ describe("parseEnv", () => {
     }
   });
 
+  it("lets the api run without a CoinGecko key: empty means absent", () => {
+    expect(parseEnv(apiEnvSchema, { ...valid, COINGECKO_API_KEY: "" }).COINGECKO_API_KEY).toBe(
+      undefined,
+    );
+    expect(parseEnv(apiEnvSchema, valid).COINGECKO_API_KEY).toBe("test-key");
+  });
+
   it("rejects a port that is not a number", () => {
     expect(() => parseEnv(apiEnvSchema, { ...valid, API_PORT: "abc" })).toThrow(/API_PORT/);
   });

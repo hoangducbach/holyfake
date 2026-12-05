@@ -80,6 +80,29 @@ export const configSchema = z.object({
      */
     minCreateWindowSec: z.number().int().min(0).max(55),
   }),
+  /**
+   * GET /markets/:id/live: the api streams one CoinGecko WebSocket (OnchainOHLCV) for pools someone
+   * is watching. Each upstream message costs creditsPerMessage of the monthly plan credits.
+   */
+  live: z.object({
+    /** A pool stays subscribed this long after its last viewer leaves. */
+    graceSeconds: positiveInt,
+    /** Upstream stops for the rest of the UTC day once its messages cost this much. */
+    creditsPerDay: z.number().positive(),
+    creditsPerMessage: z.number().positive(),
+    /** Pools subscribed at once. A new pool takes the slot of the one idle longest, or waits. */
+    maxPools: positiveInt,
+    maxStreamsPerIp: positiveInt,
+    maxStreams: positiveInt,
+    /** The server ends a stream this long after it opened; a visible tab reopens it. */
+    maxStreamMinutes: positiveInt,
+    heartbeatSeconds: positiveInt,
+    /** No frame or ping this long: drop the socket and reconnect. The server pings every 10 s. */
+    staleSeconds: positiveInt,
+    /** After CoinGecko refuses the key or plan, wait this long before trying again. */
+    refusedRetrySeconds: positiveInt,
+    backoff: z.object({ baseMs: positiveInt, maxMs: positiveInt }),
+  }),
   /** POST /faucet: test USDC for people trying the app. */
   faucet: z.object({
     amountUsdc: z.number().positive(),
@@ -154,7 +177,8 @@ export const config: HolyfakeConfig = configSchema.parse({
   },
   polling: {
     trendingMinutes: 15,
-    priceSeconds: 60,
+    // The multi-pool endpoint is cached 10 s on paid plans: 15 s gets a fresh price on every call.
+    priceSeconds: 15,
   },
   chain: {
     resolveTimeoutSec: 86_400,
@@ -165,6 +189,21 @@ export const config: HolyfakeConfig = configSchema.parse({
     // 4 requests a second at most: under both the per-IP and the per-method devnet limit.
     rpc: { maxConcurrent: 2, minSpacingMs: 250, maxRetries: 5, baseDelayMs: 500, maxDelayMs: 8000 },
     minCreateWindowSec: 45,
+  },
+  live: {
+    graceSeconds: 30,
+    // 30,000 messages a day. Measured: one watched pool costs about 46 credits an hour, plus up to
+    // 36 an hour for the socket's ping frames (docs/measurements/coingecko-websocket-2026-12-05.md).
+    creditsPerDay: 3000,
+    creditsPerMessage: 0.1,
+    maxPools: 4,
+    maxStreamsPerIp: 4,
+    maxStreams: 200,
+    maxStreamMinutes: 30,
+    heartbeatSeconds: 15,
+    staleSeconds: 30,
+    refusedRetrySeconds: 3600,
+    backoff: { baseMs: 1000, maxMs: 60_000 },
   },
   faucet: {
     amountUsdc: 1_000,

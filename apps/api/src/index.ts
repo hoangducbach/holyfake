@@ -6,6 +6,9 @@ import { address } from "@solana/kit";
 import { createApp, type FaucetMinter } from "./app";
 import { createChainReader } from "./chain-reader";
 import { createFaucetMinter } from "./faucet-minter";
+import { createStreamGate } from "./live-core";
+import { createLiveHub } from "./live-hub";
+import { wsConnect } from "./live-upstream";
 import { createPgMarketRepo } from "./pg-markets";
 
 function readEnv() {
@@ -64,6 +67,16 @@ async function startFaucet(): Promise<FaucetMinter | null> {
   }
 }
 
+// Without a key the hub never connects and every live stream serves the polled price.
+const liveHub = createLiveHub({
+  connect: env.COINGECKO_API_KEY ? wsConnect(env.COINGECKO_API_KEY) : null,
+  limits: config.live,
+  log: (msg, fields) =>
+    console.log(JSON.stringify({ ts: new Date().toISOString(), msg, ...fields })),
+});
+if (!env.COINGECKO_API_KEY)
+  console.log(JSON.stringify({ msg: "live prices off: no CoinGecko key" }));
+
 const app = createApp({
   chain,
   faucet: await startFaucet(),
@@ -76,6 +89,16 @@ const app = createApp({
   },
   webOrigin: env.WEB_ORIGIN,
   markets: createPgMarketRepo(db),
+  live: {
+    hub: liveHub,
+    gate: createStreamGate({
+      maxPerIp: config.live.maxStreamsPerIp,
+      maxTotal: config.live.maxStreams,
+    }),
+    pollSeconds: config.polling.priceSeconds,
+    heartbeatSeconds: config.live.heartbeatSeconds,
+    maxStreamSeconds: config.live.maxStreamMinutes * 60,
+  },
 });
 
 const server = serve({ fetch: app.fetch, port: env.API_PORT }, ({ port }) => {
@@ -84,6 +107,8 @@ const server = serve({ fetch: app.fetch, port: env.API_PORT }, ({ port }) => {
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
+    // Ends the open live streams, which would otherwise hold server.close open.
+    liveHub.close();
     server.close(() => {
       sql.end().finally(() => process.exit(0));
     });

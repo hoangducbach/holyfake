@@ -34,6 +34,8 @@ services:
       HOLYFAKE_PROGRAM_ID: ${HOLYFAKE_PROGRAM_ID:-}
       USDC_MINT: ${USDC_MINT:-}
       RESOLVER_KEYPAIR: ${RESOLVER_KEYPAIR:-}
+      # Live prices (GET /markets/:id/live). Empty: the stream serves polled prices only.
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
     ports:
       - "127.0.0.1:4000:4000"
 

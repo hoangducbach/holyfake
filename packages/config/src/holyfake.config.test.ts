@@ -22,6 +22,21 @@ describe("config", () => {
     expect(() => configSchema.parse(broken)).toThrow(/openPriority/);
   });
 
+  it("polls prices every 15 s, no faster than the 10 s cache of the multi-pool endpoint", () => {
+    expect(config.polling.priceSeconds).toBe(15);
+  });
+
+  it("caps live streaming at 3,000 credits a day, 4 pools and 200 streams", () => {
+    expect(config.live).toMatchObject({
+      graceSeconds: 30,
+      creditsPerDay: 3000,
+      creditsPerMessage: 0.1,
+      maxPools: 4,
+      maxStreamsPerIp: 4,
+      maxStreams: 200,
+    });
+  });
+
   it("rejects a K level that is not above the opening price", () => {
     const broken = { ...config, market: { ...config.market, kLevelsBps: [0] } };
     expect(() => configSchema.parse(broken)).toThrow();

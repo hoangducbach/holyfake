@@ -17,6 +17,7 @@ import type { ChainReader } from "./chain-reader";
 import { buildChainViews } from "./chain-views";
 import { createFaucetLimiter, type FaucetLimiter } from "./faucet-limiter";
 import { createIpLimiter, type IpLimiter } from "./ip-limiter";
+import { createLiveRoutes, type LiveDeps } from "./live-route";
 import { ATTRIBUTION, toMarketResponse } from "./market-response";
 import type { MarketRepo } from "./markets";
 
@@ -36,6 +37,8 @@ export type AppDeps = {
   /** A recent blockhash for the unsigned transactions of POST /actions/markets/:id/buy. */
   latestBlockhash?: () => Promise<Blockhash>;
   actionsLimiter?: IpLimiter;
+  /** GET /markets/:id/live and GET /live/stats. Mounted with the market routes. */
+  live?: LiveDeps;
 };
 
 /** One faucet grant: sent, or refused because the resolver wallet is too low to give anything. */
@@ -65,6 +68,7 @@ export function createApp({
   faucetLimiter = createFaucetLimiter({ ...config.faucet, now }),
   latestBlockhash,
   actionsLimiter = createIpLimiter({ perMinute: config.blinks.perIpPerMinute, now }),
+  live,
 }: AppDeps) {
   const app = new Hono();
   // Solana Actions must be callable from any origin (the spec's CORS rules), the rest of the API
@@ -139,6 +143,8 @@ export function createApp({
       const body: CandleList = { candles, attribution: ATTRIBUTION };
       return c.json(body);
     });
+
+    if (live) app.route("/", createLiveRoutes({ live, markets, now, clientIp }));
 
     /** The stored proof byte for byte: its sha256 is what goes on chain, so it must not be re-serialised. */
     app.route(

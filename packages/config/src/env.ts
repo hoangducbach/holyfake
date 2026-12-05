@@ -36,6 +36,8 @@ export const apiEnvSchema = z.object({
   DATABASE_URL: required,
   WEB_ORIGIN: z.url(),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  /** Live prices over the CoinGecko WebSocket. Empty: the live stream serves polled prices only. */
+  COINGECKO_API_KEY: optional(required),
   ...chainVariables,
 });
 
