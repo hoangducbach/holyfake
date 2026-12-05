@@ -34,14 +34,7 @@ export const metadata: Metadata = {
   },
   // Transparent icons: the logo drawn for dark browser chrome, and the one for light.
   icons: {
-    icon: [
-      { url: "/brand/favicon-dark.png", type: "image/png", media: "(prefers-color-scheme: dark)" },
-      {
-        url: "/brand/favicon-light.png",
-        type: "image/png",
-        media: "(prefers-color-scheme: light)",
-      },
-    ],
+    icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.ico",
   },
 };

@@ -1,7 +1,7 @@
 import { buttonVariants, Link } from "@heroui/react";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
-import { Logo } from "@/components/shell/logo";
+import { BrandMark } from "@/components/shell/brand-mark";
 import { ThemeSwitch } from "@/components/shell/theme-switch";
 import { labels } from "@/data/labels";
 import { landingLabels } from "@/data/landing-labels";
@@ -20,6 +20,7 @@ export function LandingHeader() {
           className="flex min-h-11 items-center gap-2 rounded-md text-2xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-focus"
           href="/"
         >
+          <BrandMark />
           <span aria-hidden>{labels.appName}</span>
         </NextLink>
         <nav aria-label={header.nav} className="ml-auto flex items-center gap-2 sm:gap-3">
@@ -46,7 +47,8 @@ export function LandingFooter() {
         className={`mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6 ${tone.mutedInk}`}
       >
         <div className="flex items-center gap-3">
-          <Logo className="h-10 w-auto" />
+          <BrandMark className="size-8" />
+          <span className="text-base font-semibold text-foreground">{labels.appName}</span>
           <p>{footer.network}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

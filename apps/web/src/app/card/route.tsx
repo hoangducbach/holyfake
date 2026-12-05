@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { ImageResponse } from "next/og";
 import {
   cardFonts,
@@ -10,14 +9,8 @@ import {
 import { labels } from "@/data/labels";
 import type { Outcome } from "@/data/types";
 
-const LOGO = { width: 200, height: 150 } as const;
-let logo: Promise<string> | undefined;
-
-/** The logo for dark backgrounds, as a data URL Satori can draw. Read from disk once. */
-const readLogo = () =>
-  readFile(new URL("../../../public/brand/logo-dark.svg", import.meta.url)).then(
-    (svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`,
-  );
+/** The face on its tile, as in brands/Favicon.svg. Drawn here because Satori cannot read CSS. */
+const MARK = { size: 132, tile: "#3DD306", face: "#0A190A" } as const;
 
 const outcomes: Outcome[] = ["miss", "hold", "fake"];
 
@@ -26,8 +19,6 @@ const outcomes: Outcome[] = ["miss", "hold", "fake"];
  * results. The same image for every request, so caches may keep it.
  */
 export async function GET() {
-  logo ??= readLogo();
-  const src = await logo;
   return new ImageResponse(
     <div
       style={{
@@ -48,8 +39,13 @@ export async function GET() {
         <div style={{ display: "flex", fontSize: 56, fontWeight: 700, color: theme.accent }}>
           {labels.appName}
         </div>
-        {/* biome-ignore lint/performance/noImgElement: Satori draws a plain img; next/image does not apply */}
-        <img alt="" height={LOGO.height} src={src} width={LOGO.width} />
+        {/* biome-ignore lint/a11y/noSvgWithoutTitle: a decorative mark inside an image, next to the name */}
+        <svg height={MARK.size} viewBox="0 0 512 512" width={MARK.size}>
+          <rect fill={MARK.tile} height="512" rx="112" width="512" />
+          <circle cx="131" cy="173" fill={MARK.face} r="48" />
+          <circle cx="384" cy="173" fill={MARK.face} r="48" />
+          <rect fill={MARK.face} height="240" rx="56.5" width="113" x="239" y="231" />
+        </svg>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 36 }}>
