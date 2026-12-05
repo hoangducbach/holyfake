@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { isStale, pickPrice } from "./market";
+import type { Market } from "@/data/types";
+import { everyMarket, isStale, pickPrice } from "./market";
+
+const market = (id: string, state: Market["state"]) => ({ id, state }) as Market;
+
+describe("everyMarket", () => {
+  it("names a market once when it just closed and both lists still hold it", () => {
+    // The two lists refresh on their own; for up to one refresh a closing market is in both.
+    const open = [market("a", "open"), market("b", "open")];
+    const ended = [market("b", "closed"), market("c", "finalized")];
+    expect(everyMarket(open, ended).map((m) => m.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("keeps the open copy, as the markets page does", () => {
+    const merged = everyMarket([market("b", "open")], [market("b", "closed")]);
+    expect(merged).toEqual([market("b", "open")]);
+  });
+});
 
 describe("isStale", () => {
   it("is fresh up to 2 minutes and stale after", () => {

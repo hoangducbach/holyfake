@@ -60,6 +60,8 @@ export const labels = {
     aboutDumpChance: "How this is worked out",
     prices: "Prices",
     pricesHelp: "Each price is what one token costs. A winning token pays 1 USDC.",
+    /** The one unit label for a group of prices shown without it. */
+    pricesUnit: "Price per token, in USDC",
     aboutPrices: "About prices",
     closingPrices: "Prices at close",
     priceNow: "Price now",
@@ -231,9 +233,14 @@ export const labels = {
     noWallet:
       "No Solana wallet found in this browser. Install Phantom or Solflare, then reload this page.",
     connectFailed: "The wallet did not connect. Try again, or pick another wallet.",
-    menu: (address: string) => `Wallet ${address}`,
+    menu: (address: string) => `Wallet ${address}, show balances`,
+    profileTitle: "Your wallet",
     devnet: "Devnet",
-    balances: (usdc: string, sol: string) => `${usdc} · ${sol}`,
+    solBalance: "SOL",
+    usdcBalance: "Test USDC",
+    loadingBalances: "Loading your balances",
+    balancesUnavailable: "Balances could not load. They try again in a minute.",
+    devnetNote: "Solana devnet with test USDC. No real money.",
     copy: "Copy address",
     copied: "Address copied",
     disconnect: "Disconnect",
@@ -401,6 +408,12 @@ export const labels = {
     unreadableTitle: "Something went wrong on our side",
     unreadableKeep: "Showing the last prices we have. Try again in a moment.",
     unreadableNone: "We got an answer we could not read. Try again in a moment.",
+    tryAgain: "Try again",
+  },
+
+  pageError: {
+    title: "This page stopped working",
+    body: "Something on it broke. Your wallet and your tokens are fine. Try again, or go back to the markets.",
     tryAgain: "Try again",
   },
 

@@ -3,14 +3,14 @@ import { duration, staggerDelay, valueChange } from "./motion";
 
 describe("valueChange", () => {
   it("is none when the shown text is the same, even if the number moved", () => {
-    expect(valueChange({ text: "12¢", value: 0.1201 }, { text: "12¢", value: 0.1204 })).toBe(
+    expect(valueChange({ text: "0.12", value: 0.1201 }, { text: "0.12", value: 0.1204 })).toBe(
       "none",
     );
   });
 
   it("says up or down from the numbers", () => {
-    expect(valueChange({ text: "12¢", value: 0.12 }, { text: "13¢", value: 0.13 })).toBe("up");
-    expect(valueChange({ text: "13¢", value: 0.13 }, { text: "12¢", value: 0.12 })).toBe("down");
+    expect(valueChange({ text: "0.12", value: 0.12 }, { text: "0.13", value: 0.13 })).toBe("up");
+    expect(valueChange({ text: "0.13", value: 0.13 }, { text: "0.12", value: 0.12 })).toBe("down");
   });
 
   it("is changed, without a direction, when a side has no number", () => {

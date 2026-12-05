@@ -43,7 +43,15 @@ async function signWire(signer: KeyPairSigner, wire: Uint8Array) {
   return { signed, signature: signatures?.[signer.address] as Uint8Array };
 }
 
-export async function registerDevWallet(): Promise<void> {
+let registered: Promise<void> | undefined;
+
+/** Registers the test wallet once per page, however often it is called (Strict Mode runs effects twice). */
+export function registerDevWallet(): Promise<void> {
+  registered ??= register();
+  return registered;
+}
+
+async function register(): Promise<void> {
   const signer = await createKeyPairSignerFromPrivateKeyBytes(seedBytes());
   const onlySignAndSend = window.localStorage.getItem(MODE) === "sign-and-send";
   const listeners = new Set<Listener>();

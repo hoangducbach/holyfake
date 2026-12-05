@@ -10,6 +10,21 @@ export function isOpen(market: Market): market is Extract<Market, { state: "open
   return market.state === "open";
 }
 
+/**
+ * Every market the open and ended lists name, each once. The two lists refresh on their own, so a
+ * market that just closed can sit in both until the next refresh; the open copy wins. A repeated
+ * market would give two rows the same key, which breaks a collection such as the positions Table.
+ */
+export function everyMarket(open: readonly Market[], ended: readonly Market[]): Market[] {
+  return [...open, ...endedOnly(ended, open)];
+}
+
+/** The ended list without the markets the open list still holds. */
+export function endedOnly(ended: readonly Market[], open: readonly Market[]): Market[] {
+  const openIds = new Set(open.map((m) => m.id));
+  return ended.filter((m) => !openIds.has(m.id));
+}
+
 /** "+50% in 4 h" */
 export function targetParts(market: Market): { kLevel: string; duration: string } {
   return { kLevel: formatKLevel(market.kBps), duration: formatDuration(market.durationSec) };

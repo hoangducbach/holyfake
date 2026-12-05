@@ -2,31 +2,35 @@ import { Card } from "@heroui/react";
 import NextLink from "next/link";
 import { labels } from "@/data/labels";
 import type { Market, OutcomePrices } from "@/data/types";
-import { formatCents, formatPercent } from "@/lib/format";
+import { formatPercent, formatPriceCompact } from "@/lib/format";
 import { pickOrder, pickPrice, resultOutcome, targetParts } from "@/lib/market";
 import { StateChip, TargetChip, TokenAvatar, TouchedChip } from "./market-bits";
 import { LiveValue } from "./motion";
 import { OutcomeChip, OutcomeIcon } from "./outcome";
 import { StaleNote, TimeLeftBar } from "./time";
 
+/** The four prices in a 2x2 grid. Space is tight, so the numbers drop the unit and one line names it. */
 export function PriceList({ prices }: { prices: OutcomePrices }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-      {pickOrder.map((pick) => (
-        <div key={pick} className="flex flex-col">
-          <dt className="flex items-center gap-1 text-sm text-muted">
-            <OutcomeIcon pick={pick} />
-            {labels.outcome.name(pick)}
-          </dt>
-          <dd className="text-lg font-semibold tabular-nums">
-            <LiveValue
-              text={formatCents(pickPrice(prices, pick))}
-              value={pickPrice(prices, pick)}
-            />
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted">{labels.market.pricesUnit}</p>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        {pickOrder.map((pick) => (
+          <div key={pick} className="flex flex-col">
+            <dt className="flex items-center gap-1 text-sm text-muted">
+              <OutcomeIcon pick={pick} />
+              {labels.outcome.name(pick)}
+            </dt>
+            <dd className="text-lg font-semibold tabular-nums">
+              <LiveValue
+                text={formatPriceCompact(pickPrice(prices, pick))}
+                value={pickPrice(prices, pick)}
+              />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

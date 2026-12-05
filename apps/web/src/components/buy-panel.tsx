@@ -28,7 +28,7 @@ import type { MarketChain, OutcomePrices, Pick } from "@/data/types";
 import { formatTokens, formatUsdcExact, toMicroAmount } from "@/lib/amounts";
 import type { MarketRead } from "@/lib/chain";
 import { useMarketRead, useWalletRead } from "@/lib/chain-queries";
-import { formatCents } from "@/lib/format";
+import { formatPrice, formatPriceCompact } from "@/lib/format";
 import { pickOrder, pickPrice } from "@/lib/market";
 import {
   type BuyPlan,
@@ -64,36 +64,39 @@ const lmsrState = (read: MarketRead) => ({
 
 function PriceRows({ prices, onBuy }: { prices: OutcomePrices; onBuy?: (p: Pick) => void }) {
   return (
-    <ul className="flex flex-col">
-      {pickOrder.map((p, i) => (
-        <li key={p} className="flex flex-col">
-          {i > 0 ? <Separator /> : null}
-          <div className="flex min-h-14 items-center gap-3 py-3">
-            <OutcomeIcon className="size-5" pick={p} />
-            <div className="flex min-w-0 flex-1 items-center gap-1">
-              <span className="truncate">{labels.outcome.name(p)}</span>
-              <InfoTip label={labels.outcome.about(p)}>{labels.outcome.pays(p)}</InfoTip>
+    <>
+      <p className="text-sm text-muted">{labels.market.pricesUnit}</p>
+      <ul className="flex flex-col">
+        {pickOrder.map((p, i) => (
+          <li key={p} className="flex flex-col">
+            {i > 0 ? <Separator /> : null}
+            <div className="flex min-h-14 items-center gap-3 py-3">
+              <OutcomeIcon className="size-5" pick={p} />
+              <div className="flex min-w-0 flex-1 items-center gap-1">
+                <span className="truncate">{labels.outcome.name(p)}</span>
+                <InfoTip label={labels.outcome.about(p)}>{labels.outcome.pays(p)}</InfoTip>
+              </div>
+              <LiveValue
+                className="text-lg font-semibold tabular-nums"
+                text={formatPriceCompact(pickPrice(prices, p))}
+                value={pickPrice(prices, p)}
+              />
+              {onBuy ? (
+                <Button
+                  aria-label={labels.outcome.buy(p)}
+                  className="shrink-0"
+                  size="lg"
+                  variant={p === "touch" ? "secondary" : "tertiary"}
+                  onPress={() => onBuy(p)}
+                >
+                  {labels.outcome.buyShort}
+                </Button>
+              ) : null}
             </div>
-            <LiveValue
-              className="text-lg font-semibold tabular-nums"
-              text={formatCents(pickPrice(prices, p))}
-              value={pickPrice(prices, p)}
-            />
-            {onBuy ? (
-              <Button
-                aria-label={labels.outcome.buy(p)}
-                className="shrink-0"
-                size="lg"
-                variant={p === "touch" ? "secondary" : "tertiary"}
-                onPress={() => onBuy(p)}
-              >
-                {labels.outcome.buyShort}
-              </Button>
-            ) : null}
-          </div>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -291,6 +294,7 @@ function BuyFlow({ prices, chain }: { prices: OutcomePrices; chain: MarketChain 
                 onChange={(v) => field.onChange(v as Pick)}
               >
                 <Label>{labels.buy.pickLabel}</Label>
+                <Description>{labels.market.pricesUnit}</Description>
                 <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
                   {pickOrder.map((p) => (
                     <Radio key={p} value={p}>
@@ -301,7 +305,7 @@ function BuyFlow({ prices, chain }: { prices: OutcomePrices; chain: MarketChain 
                         <OutcomeIcon pick={p} />
                         <span className="flex-1">{labels.outcome.name(p)}</span>
                         <span className="tabular-nums text-muted">
-                          {formatCents(pickPrice(prices, p))}
+                          {formatPriceCompact(pickPrice(prices, p))}
                         </span>
                       </Radio.Content>
                     </Radio>
@@ -429,7 +433,7 @@ function BuyFlow({ prices, chain }: { prices: OutcomePrices; chain: MarketChain 
                       {labels.buy.getIfRight(pick)}
                     </>
                   }
-                  sub={[labels.buy.priceNow(formatCents(pickPrice(prices, pick)))]}
+                  sub={[labels.buy.priceNow(formatPrice(pickPrice(prices, pick)))]}
                   value={formatUsdcExact(plan?.payout ?? 0n)}
                 />
               </dl>

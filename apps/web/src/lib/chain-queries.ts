@@ -5,6 +5,7 @@ import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import type { Market, MarketChain } from "@/data/types";
 import { readHoldings, readMarket, readWallet } from "./chain";
+import { everyMarket } from "./market";
 import { useEndedMarkets, useOpenMarkets } from "./queries";
 
 /**
@@ -58,7 +59,7 @@ export function useHoldings() {
   const open = useOpenMarkets();
   const ended = useEndedMarkets();
   const owner = account?.address ?? null;
-  const markets: Market[] = [...(open.data ?? []), ...(ended.data ?? [])];
+  const markets: Market[] = everyMarket(open.data ?? [], ended.data ?? []);
   const ids = markets.map((m) => m.id).join(",");
   return useQuery({
     queryKey: ["chain", "holdings", owner, ids],

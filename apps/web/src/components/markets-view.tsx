@@ -14,6 +14,7 @@ import {
   parseKFilter,
   recentPage,
 } from "@/lib/filters";
+import { endedOnly } from "@/lib/market";
 import { useEndedMarkets, useOpenMarkets } from "@/lib/queries";
 import { Attribution } from "./attribution";
 import { LoadAlert } from "./load-alert";
@@ -47,10 +48,9 @@ export function MarketsView() {
 
   const allOpen = openQuery.data ?? [];
   const open = allOpen.filter((m) => matchesFilters(m, k, duration));
-  // The ended list may repeat open markets until the API filters by state; show each market once.
-  const openIds = new Set(allOpen.map((m) => m.id));
-  const closedAll = (endedQuery.data ?? []).filter(
-    (m) => m.state !== "open" && !openIds.has(m.id) && matchesFilters(m, k, duration),
+  // A market that just closed can be in both lists until the next refresh; show it once.
+  const closedAll = endedOnly(endedQuery.data ?? [], allOpen).filter(
+    (m) => m.state !== "open" && matchesFilters(m, k, duration),
   );
   const closed = recentPage(closedAll, closedPages);
   const showing = open.length + closedAll.length;

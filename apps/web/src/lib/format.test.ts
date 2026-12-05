@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatCents,
   formatChange,
   formatClock,
   formatDuration,
   formatKLevel,
   formatPercent,
+  formatPrice,
+  formatPriceCompact,
   formatTimeLeft,
   formatTokenPrice,
   formatUsdc,
+  formatUsdcCompact,
   shortAddress,
 } from "./format";
 
@@ -40,15 +42,40 @@ describe("formatUsdc", () => {
   });
 });
 
-describe("formatCents", () => {
-  it("shows an outcome price in whole cents", () => {
-    expect(formatCents("0.42")).toBe("42¢");
-    expect(formatCents("0.076")).toBe("8¢");
+describe("formatUsdcCompact", () => {
+  it("is formatUsdc without the unit, for a group that names the unit once", () => {
+    expect(formatUsdcCompact("25")).toBe("25.00");
+    expect(formatUsdcCompact("0.004")).toBe("<0.01");
+  });
+});
+
+describe("formatPrice", () => {
+  it("shows an outcome price in USDC with two decimals", () => {
+    expect(formatPrice("0.42")).toBe("0.42 USDC");
+    expect(formatPrice("0.076")).toBe("0.08 USDC");
+    expect(formatPrice("0.5")).toBe("0.50 USDC");
   });
 
-  it("never shows 0¢ or 100¢ for a live price", () => {
-    expect(formatCents("0.002")).toBe("<1¢");
-    expect(formatCents("0.998")).toBe(">99¢");
+  it("never shows 0.00 or 1.00 for a live price", () => {
+    expect(formatPrice("0.002")).toBe("<0.01 USDC");
+    expect(formatPrice("0.998")).toBe(">0.99 USDC");
+  });
+
+  it("shows the ends of a settled price plainly", () => {
+    expect(formatPrice("0")).toBe("0.00 USDC");
+    expect(formatPrice("1")).toBe("1.00 USDC");
+  });
+
+  it("has a compact form with the same digits and no unit", () => {
+    expect(formatPriceCompact("0.33")).toBe("0.33");
+    expect(formatPriceCompact("0.998")).toBe(">0.99");
+    expect(formatPriceCompact("0.002")).toBe("<0.01");
+  });
+
+  it("never uses cents or a dollar sign", () => {
+    for (const p of ["0", "0.002", "0.33", "0.998", "1"]) {
+      expect(`${formatPrice(p)} ${formatPriceCompact(p)}`).not.toMatch(/[¢$]/);
+    }
   });
 });
 
