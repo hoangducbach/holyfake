@@ -6,7 +6,8 @@ import { formatPercent, formatPrice } from "@/lib/format";
 import { pickOrder, pickPrice, resultOutcome, targetParts } from "@/lib/market";
 import { StateChip, TargetChip, TokenAvatar, TouchedChip } from "./market-bits";
 import { LiveValue } from "./motion";
-import { OutcomeIcon, OutcomeResult, outcomeStyle } from "./outcome";
+import { OutcomeIcon, outcomeStyle } from "./outcome";
+import { OutcomeResult } from "./outcome-result";
 import { StaleNote, TimeLeftBar } from "./time";
 
 /** The four prices in a 2x2 grid. Space is tight, so the numbers drop the unit and one line names it. */

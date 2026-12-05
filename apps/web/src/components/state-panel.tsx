@@ -10,7 +10,8 @@ import { duration, ease, spring } from "@/lib/motion";
 import { useNow } from "@/lib/use-now";
 import { StateChip, TouchedChip } from "./market-bits";
 import { LiveValue, Swap } from "./motion";
-import { OutcomeChip, OutcomeResult, outcomeStyle } from "./outcome";
+import { OutcomeChip, outcomeStyle } from "./outcome";
+import { OutcomeResult } from "./outcome-result";
 import { StaleNote, TimeLeftBar, useClock } from "./time";
 
 function Stat({
@@ -182,18 +183,13 @@ function Panel({ market, live }: { market: Market; live: boolean }) {
         <Card className={`border ${outcomeStyle[outcome].tint}`}>
           <Card.Content className="gap-5">
             <div className="flex flex-col gap-3" role="status">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xl font-semibold tracking-wide text-accent uppercase [.light_&]:text-foreground">
+                  {labels.statePanel.finalLabel}
+                </span>
                 <StateChip state="finalized" />
-                <span className="text-sm text-muted">{labels.statePanel.finalLabel}</span>
               </div>
-              <motion.div
-                animate={{ opacity: 1, scale: 1 }}
-                className="origin-left"
-                initial={{ opacity: 0, scale: 0.9 }}
-                transition={spring.pop}
-              >
-                <OutcomeResult pick={outcome} size="lg" />
-              </motion.div>
+              <OutcomeResult pick={outcome} size="lg" />
               <p className="text-lg">{labels.statePanel.finalWhat(outcome)}</p>
             </div>
             <Settles>

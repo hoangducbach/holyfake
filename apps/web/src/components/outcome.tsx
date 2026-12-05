@@ -47,24 +47,6 @@ export const outcomeStyle: Record<Pick, Style> = {
   },
 };
 
-/** A settled result, loud: the outcome icon in a filled badge beside its name. */
-export function OutcomeResult({ pick, size = "md" }: { pick: Pick; size?: "md" | "lg" }) {
-  const { Icon, solid } = outcomeStyle[pick];
-  const lg = size === "lg";
-  return (
-    <span className="flex items-center gap-3">
-      <span
-        className={`flex shrink-0 items-center justify-center rounded-full ${solid} ${lg ? "size-14" : "size-10"}`}
-      >
-        <Icon aria-hidden className={lg ? "size-7" : "size-5"} />
-      </span>
-      <span className={`font-semibold ${lg ? "text-3xl sm:text-5xl" : "text-2xl"}`}>
-        {labels.outcome.name(pick)}
-      </span>
-    </span>
-  );
-}
-
 export function OutcomeIcon({ pick, className = "size-4" }: { pick: Pick; className?: string }) {
   const { Icon, text } = outcomeStyle[pick];
   return <Icon aria-hidden className={`${className} shrink-0 ${text}`} />;
