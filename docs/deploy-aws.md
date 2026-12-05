@@ -85,7 +85,7 @@ The first build takes 10 to 15 minutes. Caddy gets the certificates on the first
 |---|---|
 | `https://<site>` | the landing page, with a padlock |
 | `https://<site>/app` | markets appear within about 15 minutes of the first start |
-| `https://<api>/health` | `{"ok":true}` or similar |
+| `https://<api>/health` | `{"status":"ok"}` |
 | `docker compose -f compose.yaml -f compose.aws.yaml ps` | five services running |
 | `docker compose logs resolver --tail 50` | no repeating errors |
 
