@@ -1,5 +1,6 @@
 import type { MarketStatus } from "@holyfake/client";
 import type { Outcome } from "@/data/types";
+import { type Pnl, valueAtPrice } from "./pnl";
 import { outcomeIndex } from "./trade";
 
 /** What a position's status needs from the Market account on chain. */
@@ -65,7 +66,30 @@ export function positionGroup(status: PositionStatus): PositionGroup {
   return "waiting";
 }
 
-type SummaryRow = { marketId: string; shares: bigint; status: PositionStatus };
+/**
+ * What a held outcome is worth, micro-USDC. A final result is its payout (0 for a loser); until
+ * then it is the tokens at the price now. That price is the market's quote for one token, so
+ * selling all of them takes a fee and moves the price: the real sale pays a little less. Null
+ * when the price cannot be read.
+ */
+export function positionValue(
+  status: PositionStatus,
+  outcome: Outcome,
+  shares: bigint,
+  prices: Record<Outcome, string>,
+): bigint | null {
+  if (status.kind === "claimable") return status.amount;
+  if (status.kind === "lost") return 0n;
+  return valueAtPrice(shares, prices[outcome]);
+}
+
+type SummaryRow = {
+  marketId: string;
+  shares: bigint;
+  status: PositionStatus;
+  value: bigint | null;
+  pnl: Pnl | null;
+};
 
 /** Totals for the positions page. A running market pays at most its largest holding. */
 export function summarize(rows: readonly SummaryRow[]) {
@@ -73,7 +97,10 @@ export function summarize(rows: readonly SummaryRow[]) {
   const claimableMarkets = new Set<string>();
   const waitingByMarket = new Map<string, bigint>();
   const lostMarkets = new Set<string>();
-  for (const { marketId, shares, status } of rows) {
+  let waitingValue: bigint | null = 0n;
+  let pnl = 0n;
+  let pnlCount = 0;
+  for (const { marketId, shares, status, value, pnl: rowPnl } of rows) {
     const group = positionGroup(status);
     if (status.kind === "claimable") {
       claimable += status.amount;
@@ -81,8 +108,13 @@ export function summarize(rows: readonly SummaryRow[]) {
     } else if (group === "waiting") {
       const prev = waitingByMarket.get(marketId) ?? 0n;
       waitingByMarket.set(marketId, shares > prev ? shares : prev);
+      waitingValue = waitingValue === null || value === null ? null : waitingValue + value;
     } else {
       lostMarkets.add(marketId);
+    }
+    if (rowPnl) {
+      pnl += rowPnl.amount;
+      pnlCount += 1;
     }
   }
   let waiting = 0n;
@@ -92,6 +124,10 @@ export function summarize(rows: readonly SummaryRow[]) {
     claimableCount: claimableMarkets.size,
     waiting,
     waitingCount: waitingByMarket.size,
+    /** Null when a price could not be read. */
+    waitingValue,
     lostCount: lostMarkets.size,
+    /** The PnL of the positions that have one, and how many of them. Not a total of all rows. */
+    pnl: { amount: pnl, count: pnlCount },
   };
 }

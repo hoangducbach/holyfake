@@ -14,16 +14,21 @@ import { sellInstructions } from "@holyfake/client";
 import { address } from "@solana/kit";
 import { useMemo, useState } from "react";
 import { labels } from "@/data/labels";
-import type { MarketChain, Outcome } from "@/data/types";
+import type { MarketChain, Outcome, OutcomePrices } from "@/data/types";
 import { formatTokens, formatUsdcExact, toMicroAmount } from "@/lib/amounts";
 import type { MarketRead } from "@/lib/chain";
 import { useMarketRead } from "@/lib/chain-queries";
 import { outcomeOrder } from "@/lib/market";
+import { positionPnl, valueAtPrice } from "@/lib/pnl";
+import { useOpenMarkets } from "@/lib/queries";
 import { DEFAULT_SLIPPAGE_BPS, outcomeIndex, planSell } from "@/lib/trade";
 import type { FailureKind } from "@/lib/tx-errors";
 import { useNow } from "@/lib/use-now";
+import { type MarketBasis, useWalletBasis } from "@/lib/use-wallet-basis";
+import { InfoTip } from "./info-tip";
 import { Arrive, LiveValue } from "./motion";
 import { OutcomeIcon } from "./outcome";
+import { PnlValue } from "./pnl";
 import { ResponsiveDialog } from "./responsive-dialog";
 import { TxFailureAlert } from "./wallet/tx-failure-alert";
 import { toastSent, useTransaction } from "./wallet/use-transaction";
@@ -43,12 +48,18 @@ export function HoldingsCard({ chain }: { chain: MarketChain }) {
   const show = Boolean(
     account && data?.account.state.kind === "open" && data.balances.some((b) => b > 0n),
   );
+  // The market's prices and id come from the open list; the chain read has neither.
+  const open = useOpenMarkets();
+  const market = open.data?.find((m) => m.chain?.address === chain.address) ?? null;
+  const basis = useWalletBasis(market ? [market.id] : [], account?.address ?? null);
   // The card arrives when the first trade lands and leaves when the last token is sold.
   return (
     <Arrive show={show}>
       {show && data ? (
         <HoldingsList
           balances={data.balances}
+          basis={market ? basis[market.id] : undefined}
+          prices={market?.prices ?? null}
           chain={chain}
           selling={selling}
           trading={now !== null && now < data.account.closeTs}
@@ -59,15 +70,66 @@ export function HoldingsCard({ chain }: { chain: MarketChain }) {
   );
 }
 
+/** Value, payout and PnL of one held outcome. Value and PnL need the market's prices. */
+function HoldingFigures({
+  held,
+  outcome,
+  prices,
+  basis,
+}: {
+  held: bigint;
+  outcome: Outcome;
+  prices: OutcomePrices | null;
+  basis: MarketBasis | undefined;
+}) {
+  const value = prices ? valueAtPrice(held, prices[outcome]) : null;
+  const pnl =
+    value === null || basis === undefined || typeof basis === "string"
+      ? null
+      : positionPnl(basis, outcome, held, value);
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+      <div className="flex flex-col gap-1">
+        <dt className="flex min-h-11 items-center text-muted [.light_&]:text-foreground">
+          {labels.holding.value}
+          <InfoTip label={labels.holding.value}>{labels.holding.valueHelp}</InfoTip>
+        </dt>
+        <dd className="text-base font-medium tabular-nums">
+          {value === null ? "—" : formatUsdcExact(value)}
+        </dd>
+      </div>
+      <div className="flex flex-col gap-1">
+        <dt className="flex min-h-11 items-center text-muted [.light_&]:text-foreground">
+          {labels.holding.payoutIfWins}
+        </dt>
+        <dd className="text-base font-medium tabular-nums">{formatUsdcExact(held)}</dd>
+      </div>
+      <div className="flex flex-col gap-1">
+        <dt className="flex min-h-11 items-center text-muted [.light_&]:text-foreground">
+          {labels.pnl.label}
+          <InfoTip label={labels.pnl.label}>{labels.pnl.help}</InfoTip>
+        </dt>
+        <dd className="text-base">
+          <PnlValue basis={basis} pnl={pnl} />
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
 function HoldingsList({
   chain,
   balances,
+  prices,
+  basis,
   trading,
   selling,
   onSell,
 }: {
   chain: MarketChain;
   balances: MarketRead["balances"];
+  prices: OutcomePrices | null;
+  basis: MarketBasis | undefined;
   trading: boolean;
   selling: Outcome | null;
   onSell: (o: Outcome | null) => void;
@@ -86,30 +148,30 @@ function HoldingsList({
               return (
                 <li key={o} className="flex flex-col">
                   {i > 0 ? <Separator /> : null}
-                  <div className="flex min-h-14 items-center gap-3 py-3">
-                    <OutcomeIcon className="size-5" pick={o} />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span>{labels.outcome.name(o)}</span>
-                      <LiveValue
-                        className="self-start font-semibold tabular-nums"
-                        text={labels.holding.tokens(formatTokens(held))}
-                        value={Number(held)}
-                      />
-                      <span className="text-sm text-muted tabular-nums">
-                        {labels.holding.paysIfRight(formatUsdcExact(held))}
-                      </span>
+                  <div className="flex flex-col gap-3 py-3">
+                    <div className="flex min-h-14 items-center gap-3">
+                      <OutcomeIcon className="size-5" pick={o} />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <span>{labels.outcome.name(o)}</span>
+                        <LiveValue
+                          className="self-start font-semibold tabular-nums"
+                          text={labels.holding.tokens(formatTokens(held))}
+                          value={Number(held)}
+                        />
+                      </div>
+                      {trading ? (
+                        <Button
+                          aria-label={labels.holding.sellAria(o)}
+                          className="shrink-0"
+                          size="lg"
+                          variant="tertiary"
+                          onPress={() => onSell(o)}
+                        >
+                          {labels.holding.sell}
+                        </Button>
+                      ) : null}
                     </div>
-                    {trading ? (
-                      <Button
-                        aria-label={labels.holding.sellAria(o)}
-                        className="shrink-0"
-                        size="lg"
-                        variant="tertiary"
-                        onPress={() => onSell(o)}
-                      >
-                        {labels.holding.sell}
-                      </Button>
-                    ) : null}
+                    <HoldingFigures basis={basis} held={held} outcome={o} prices={prices} />
                   </div>
                 </li>
               );

@@ -146,6 +146,25 @@ export const labels = {
     kLevel: "Target",
     duration: "Length",
     all: "All",
+    searchLabel: "Search",
+    searchPlaceholder: "Token symbol or name",
+    status: "Status",
+    statusOpen: "Open",
+    statusEnded: "Ended",
+    statusAll: "All",
+    touchedOnly: "Touched only",
+    sort: "Sort by",
+    sortClosing: "Closing soonest",
+    sortNewest: "Newest",
+    sortDumpHigh: "Highest dump chance",
+    sortDumpLow: "Lowest dump chance",
+    filters: "Filters",
+    /** The Filters button's name on a small screen, with how many are set. */
+    filtersAria: (n: number) => (n === 0 ? "Filters" : `Filters, ${n} set`),
+    done: "Done",
+    show: (count: number) => (count === 1 ? "Show 1 market" : `Show ${count} markets`),
+    resultCount: (n: number) => (n === 1 ? "1 market" : `${n} markets`),
+    clear: "Clear filters",
   },
 
   markets: {
@@ -156,10 +175,10 @@ export const labels = {
     emptyTitle: "No markets match these filters",
     emptyBody: (open: number) =>
       open === 1
-        ? "1 market is open with another target or length. Clear the filters to see it."
-        : `${open} markets are open with other targets or lengths. Clear the filters to see them.`,
+        ? "1 market is open without these filters. Clear them to see it."
+        : `${open} markets are open without these filters. Clear them to see them.`,
     emptyBodyNoneOpen: "Clear the filters to see every market.",
-    noneOpenFiltered: "No open market has this target and length right now.",
+    noneOpenFiltered: "No open market matches right now.",
     noneTitle: "No markets yet",
     noneBody: "Markets show up here as soon as they open.",
     clearFilters: "Clear filters",
@@ -215,9 +234,20 @@ export const labels = {
   holding: {
     title: "Your tokens",
     tokens: (amount: string) => `${amount} tokens`,
-    paysIfRight: (amount: string) => `Pays ${amount} if right`,
+    value: "Value",
+    payoutIfWins: "Payout if it wins",
+    valueHelp:
+      "Tokens × the price now. Selling takes a fee and moves the price, so a sale pays a little less.",
     sell: "Sell",
     sellAria: (pick: Pick) => `Sell ${outcomeName[pick]}`,
+  },
+
+  pnl: {
+    label: "PnL",
+    /** For a screen reader, where the cell shows a dash. */
+    unavailable: "PnL not available",
+    loading: "Working out PnL",
+    help: "Value now, plus what you got back from sales, minus what you paid, fees included. It shows only when every trade behind the position is known.",
   },
 
   sets: {
@@ -368,17 +398,29 @@ export const labels = {
     title: "My positions",
     subtitle: "Claim winnings once a result is final.",
     readyToClaim: "Ready to claim",
-    stillWaiting: "Still running",
+    stillWaiting: "Open positions",
     lost: "Lost",
     marketsCount: (n: number) => (n === 1 ? "1 market" : `${n} markets`),
-    upTo: (amount: string) => `Up to ${amount}`,
+    upTo: (amount: string) => `Pays up to ${amount}`,
     lostSub: "Tokens that did not win",
+    pnlSub: (known: number, all: number) =>
+      known === all
+        ? all === 1
+          ? "1 position"
+          : `${all} positions`
+        : `${known} of ${all} positions`,
     loading: "Loading your positions",
     tableLabel: "Your positions",
     colMarket: "Market",
-    colPick: "Your pick",
+    colPick: "Outcome",
     colTokens: "Tokens",
-    colPays: "Pays if right",
+    colValue: "Value",
+    colPayout: "Payout",
+    colPnl: "PnL",
+    valueHelp:
+      "Tokens × the price now, or the payout once the result is in. Selling takes a fee and moves the price, so a sale pays a little less.",
+    payoutHelp: "What the tokens pay if they win: $1 each.",
+    ifItWins: "if it wins",
     colStatus: "Status",
     colAction: "Action",
     statusClaimable: "Ready to claim",

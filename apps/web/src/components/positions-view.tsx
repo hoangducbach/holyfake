@@ -7,9 +7,12 @@ import { labels } from "@/data/labels";
 import { formatUsdcExact } from "@/lib/amounts";
 import { useHoldings } from "@/lib/chain-queries";
 import { outcomeOrder } from "@/lib/market";
-import { positionGroup, positionStatus, summarize } from "@/lib/positions";
+import { formatSignedUsdc, positionPnl } from "@/lib/pnl";
+import { positionGroup, positionStatus, positionValue, summarize } from "@/lib/positions";
 import { outcomeIndex } from "@/lib/trade";
 import { useNow } from "@/lib/use-now";
+import { useWalletBasis } from "@/lib/use-wallet-basis";
+import { InfoTip } from "./info-tip";
 import { LiveValue } from "./motion";
 import { PositionCards, type PositionRow, PositionsTable } from "./positions-list";
 import { useWallet } from "./wallet/wallet-provider";
@@ -21,18 +24,25 @@ function Stat({
   value,
   sub,
   loud = false,
+  valueClass = "",
+  help,
 }: {
   label: string;
   value: string;
   sub: string;
   loud?: boolean;
+  valueClass?: string;
+  help?: string;
 }) {
   return (
     <Card variant={loud ? "default" : "secondary"}>
       <Card.Content className="gap-1">
-        <span className="text-sm text-muted [.light_&]:text-foreground">{label}</span>
+        <span className="flex items-center gap-1 text-sm text-muted [.light_&]:text-foreground">
+          {label}
+          {help ? <InfoTip label={label}>{help}</InfoTip> : null}
+        </span>
         <LiveValue
-          className={`self-start font-semibold tabular-nums ${loud ? "text-4xl" : "text-2xl"}`}
+          className={`self-start font-semibold tabular-nums ${loud ? "text-4xl" : "text-2xl"} ${valueClass}`}
           text={value}
           tone="quiet"
         />
@@ -62,6 +72,10 @@ export function PositionsView() {
   const { account, openConnect } = useWallet();
   const holdings = useHoldings();
   const now = useNow();
+  const marketIds = (holdings.data ?? [])
+    .filter(({ balances }) => balances.some((b) => b > 0n))
+    .map(({ market }) => market.id);
+  const bases = useWalletBasis(marketIds, account?.address ?? null);
 
   if (!account) {
     return (
@@ -99,12 +113,14 @@ export function PositionsView() {
         .filter((outcome) => balances[outcomeIndex[outcome]] > 0n)
         .map((outcome) => {
           const shares = balances[outcomeIndex[outcome]];
-          return {
-            market,
-            outcome,
-            shares,
-            status: positionStatus(onChain, outcome, shares, now),
-          };
+          const status = positionStatus(onChain, outcome, shares, now);
+          const value = positionValue(status, outcome, shares, market.prices);
+          const basis = bases[market.id];
+          const pnl =
+            value === null || basis === undefined || typeof basis === "string"
+              ? null
+              : positionPnl(basis, outcome, shares, value);
+          return { market, outcome, shares, status, value, pnl, basis };
         }),
     )
     .sort((a, b) => groupOrder[positionGroup(a.status)] - groupOrder[positionGroup(b.status)]);
@@ -123,9 +139,11 @@ export function PositionsView() {
   }
 
   const totals = summarize(rows.map((r) => ({ ...r, marketId: r.market.id })));
+  const pnlTone =
+    totals.pnl.amount > 0n ? "text-success" : totals.pnl.amount < 0n ? "text-danger" : "";
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
           loud
           label={labels.positions.readyToClaim}
@@ -133,14 +151,26 @@ export function PositionsView() {
           value={formatUsdcExact(totals.claimable)}
         />
         <Stat
+          help={labels.positions.valueHelp}
           label={labels.positions.stillWaiting}
-          sub={labels.positions.marketsCount(totals.waitingCount)}
-          value={labels.positions.upTo(formatUsdcExact(totals.waiting))}
+          sub={labels.positions.upTo(formatUsdcExact(totals.waiting))}
+          value={totals.waitingValue === null ? "—" : formatUsdcExact(totals.waitingValue)}
         />
         <Stat
           label={labels.positions.lost}
           sub={labels.positions.lostSub}
           value={labels.positions.marketsCount(totals.lostCount)}
+        />
+        <Stat
+          help={labels.pnl.help}
+          label={labels.pnl.label}
+          sub={
+            totals.pnl.count > 0
+              ? labels.positions.pnlSub(totals.pnl.count, rows.length)
+              : labels.pnl.unavailable
+          }
+          value={totals.pnl.count > 0 ? formatSignedUsdc(totals.pnl.amount) : "—"}
+          valueClass={pnlTone}
         />
       </div>
       <div className="hidden md:block">
