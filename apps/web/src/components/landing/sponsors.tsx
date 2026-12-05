@@ -14,7 +14,7 @@ const { sponsors } = landingLabels;
  */
 const officialLogo: { solana: string | null; coingecko: string | null } = {
   solana: null, // e.g. "/landing/sponsors/solana.svg"
-  coingecko: null, // e.g. "/landing/sponsors/coingecko.svg"
+  coingecko: "/landing/sponsors/coingecko.png",
 };
 
 function LogoSlot({
@@ -28,7 +28,7 @@ function LogoSlot({
 }) {
   if (!src) return fallback;
   // biome-ignore lint/performance/noImgElement: a small static logo; next/image adds nothing
-  return <img alt={alt} className="h-12 w-auto" height={48} src={src} width={160} />;
+  return <img alt={alt} className="h-12 w-auto shrink-0" height={48} src={src} width={48} />;
 }
 
 export function Sponsors() {
