@@ -1,0 +1,26 @@
+# Adds HTTPS in front of the stack for a public server (see docs/deploy-aws.md).
+#   docker compose -f compose.yaml -f compose.aws.yaml up -d --build
+# Caddy gets and renews the certificates by itself. The web and api ports stay bound to
+# 127.0.0.1 (compose.yaml), so the only doors to the internet are 80 and 443 here.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

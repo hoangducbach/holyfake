@@ -1,0 +1,14 @@
+# HTTPS for the public server. Domains come from .env (SITE_DOMAIN, API_DOMAIN).
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	# The live price and trade streams are Server-Sent Events: send each event at once.
+	reverse_proxy api:4000 {
+		flush_interval -1
+	}
+}
