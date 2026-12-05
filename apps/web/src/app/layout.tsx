@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     description: labels.tagline,
     images: [card.url],
   },
-  // Transparent icons: the logo drawn for dark browser chrome, and the one for light.
+  // The face on its green tile. The .ico is the same picture for browsers that ask for it.
   icons: {
     icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.ico",
