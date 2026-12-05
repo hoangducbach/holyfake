@@ -9,6 +9,8 @@
       "!pnpm-lock.yaml",
       "!**/*.md",
       "!programs",
+      "!brands",
+      "!apps/web/public",
       "!packages/client/src/generated"
     ]
   },

@@ -19,9 +19,7 @@ export function LandingHeader() {
           className="flex min-h-11 items-center gap-2 rounded-md text-2xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-focus"
           href="/"
         >
-          <span aria-hidden>
-            {labels.appName}
-          </span>
+          <span aria-hidden>{labels.appName}</span>
         </NextLink>
         <nav aria-label={header.nav} className="ml-auto flex items-center gap-2 sm:gap-3">
           <NextLink
