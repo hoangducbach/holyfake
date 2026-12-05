@@ -20,6 +20,7 @@ import { createIpLimiter, type IpLimiter } from "./ip-limiter";
 import { createLiveRoutes, type LiveDeps } from "./live-route";
 import { ATTRIBUTION, toMarketResponse } from "./market-response";
 import type { MarketRepo } from "./markets";
+import { createTradeRoutes, type TradeDeps } from "./trades-route";
 
 export type AppDeps = {
   checkDb: () => Promise<void>;
@@ -39,6 +40,8 @@ export type AppDeps = {
   actionsLimiter?: IpLimiter;
   /** GET /markets/:id/live and GET /live/stats. Mounted with the market routes. */
   live?: LiveDeps;
+  /** GET /markets/:id/trades and its stream. Mounted with the market routes. */
+  trades?: TradeDeps;
 };
 
 /** One faucet grant: sent, or refused because the resolver wallet is too low to give anything. */
@@ -69,6 +72,7 @@ export function createApp({
   latestBlockhash,
   actionsLimiter = createIpLimiter({ perMinute: config.blinks.perIpPerMinute, now }),
   live,
+  trades,
 }: AppDeps) {
   const app = new Hono();
   // Solana Actions must be callable from any origin (the spec's CORS rules), the rest of the API
@@ -145,6 +149,7 @@ export function createApp({
     });
 
     if (live) app.route("/", createLiveRoutes({ live, markets, now, clientIp }));
+    if (trades) app.route("/", createTradeRoutes({ trades, markets, now, clientIp }));
 
     /** The stored proof byte for byte: its sha256 is what goes on chain, so it must not be re-serialised. */
     app.route(

@@ -103,6 +103,27 @@ export const configSchema = z.object({
     refusedRetrySeconds: positiveInt,
     backoff: z.object({ baseMs: positiveInt, maxMs: positiveInt }),
   }),
+  /**
+   * GET /markets/:id/trades and its stream. Trades are read from the program's `Traded` events and
+   * stored; the chain is polled for a market only while a request or a stream needs it.
+   */
+  trades: z.object({
+    /** Trades GET /markets/:id/trades returns, newest first. */
+    pageSize: positiveInt,
+    /** How often the chain is polled for a market while at least one stream watches it. */
+    pollSeconds: positiveInt,
+    /** GET /markets/:id/trades polls the chain first when the market was last polled longer ago. */
+    refreshSeconds: positiveInt,
+    /** GET waits this long at most for that poll, then answers with what is stored. */
+    refreshWaitSeconds: positiveInt,
+    /** Signatures read per poll (one getSignaturesForAddress page). The first poll of a market reads this much history. */
+    signaturesPerPoll: z.number().int().min(1).max(1000),
+    maxStreamsPerIp: positiveInt,
+    maxStreams: positiveInt,
+    /** The server ends a stream this long after it opened. */
+    maxStreamMinutes: positiveInt,
+    heartbeatSeconds: positiveInt,
+  }),
   /** POST /faucet: test USDC for people trying the app. */
   faucet: z.object({
     amountUsdc: z.number().positive(),
@@ -204,6 +225,17 @@ export const config: HolyfakeConfig = configSchema.parse({
     staleSeconds: 30,
     refusedRetrySeconds: 3600,
     backoff: { baseMs: 1000, maxMs: 60_000 },
+  },
+  trades: {
+    pageSize: 50,
+    pollSeconds: 5,
+    refreshSeconds: 15,
+    refreshWaitSeconds: 3,
+    signaturesPerPoll: 100,
+    maxStreamsPerIp: 4,
+    maxStreams: 200,
+    maxStreamMinutes: 30,
+    heartbeatSeconds: 15,
   },
   faucet: {
     amountUsdc: 1_000,

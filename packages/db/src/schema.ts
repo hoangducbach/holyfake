@@ -151,6 +151,46 @@ export const poolFetches = pgTable("pool_fetches", {
   fetchedAt: unixSeconds("fetched_at").notNull(),
 });
 
+export const tradeKind = pgEnum("trade_kind", ["buy", "sell", "mint_set", "merge_set"]);
+
+/**
+ * One `Traded` event of the program, read once from the chain. Amounts are the event's integers in
+ * micro units (6 decimals); `id` follows chain order within one poll, so `slot, id` orders trades.
+ */
+export const marketTrades = pgTable(
+  "market_trades",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    marketId: uuid("market_id")
+      .notNull()
+      .references(() => markets.id),
+    signature: text("signature").notNull(),
+    /** Position among the `Traded` events of the transaction, from 0. */
+    index: integer("index").notNull(),
+    slot: bigint("slot", { mode: "number" }).notNull(),
+    ts: unixSeconds("ts").notNull(),
+    wallet: text("wallet").notNull(),
+    kind: tradeKind("kind").notNull(),
+    /** null for a set. */
+    outcome: marketOutcome("outcome"),
+    tokensMicro: numeric("tokens_micro").notNull(),
+    usdcMicro: numeric("usdc_micro").notNull(),
+    feeMicro: numeric("fee_micro").notNull(),
+  },
+  (t) => [
+    uniqueIndex("market_trades_signature_index_key").on(t.signature, t.index),
+    index("market_trades_market_slot_idx").on(t.marketId, t.slot, t.id),
+  ],
+);
+
+/** The newest transaction of a market's address already read: the next poll reads only newer ones. */
+export const marketTradeCursors = pgTable("market_trade_cursors", {
+  marketId: uuid("market_id")
+    .primaryKey()
+    .references(() => markets.id),
+  signature: text("signature").notNull(),
+});
+
 /** The settle proof, written once. `json` is served verbatim and `sha256` is its hash. */
 export const marketProofs = pgTable("market_proofs", {
   marketId: uuid("market_id")

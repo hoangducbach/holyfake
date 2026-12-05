@@ -18,6 +18,7 @@ import { Swap } from "./motion";
 import { ResultCard } from "./result-card";
 import { SetsCard } from "./sets-card";
 import { StatePanel } from "./state-panel";
+import { TradesCard } from "./trades-card";
 import { LowFundsNotice } from "./wallet/test-funds";
 
 /** One market page layout for every state. The chart area follows `candles`: undefined while loading. */
@@ -101,8 +102,9 @@ export function MarketDetail({
           {market.chain ? <HoldingsCard chain={market.chain} /> : null}
           {market.chain ? <SetsCard chain={market.chain} /> : null}
         </div>
-        <div className="lg:col-span-2">
+        <div className="flex flex-col gap-6 lg:col-span-2">
           <ChartCard candles={candles} market={market} />
+          <TradesCard market={market} />
         </div>
       </div>
     </div>

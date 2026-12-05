@@ -1,11 +1,12 @@
-import type { ApiError, LiveStats } from "@holyfake/core";
+import type { ApiError, LiveEnd, LiveStats } from "@holyfake/core";
 import { zValidator } from "@hono/zod-validator";
 import { type Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import type { StreamGate } from "./live-core";
 import type { HubEvent, LiveHub } from "./live-hub";
-import type { MarketRepo, MarketRow } from "./markets";
+import { isOpen, type MarketRepo, type MarketRow } from "./markets";
+import { sseSession } from "./sse";
 
 export interface LiveDeps {
   hub: LiveHub;
@@ -20,8 +21,6 @@ export interface LiveDeps {
 
 const idParams = z.object({ id: z.uuid() });
 const RETRY_AFTER_SEC = 10;
-
-const isOpen = (row: MarketRow, nowSec: number) => row.state === "open" && nowSec < row.closeTs;
 
 /**
  * GET /markets/:id/live: Server-Sent Events with the price of the market's reference pool, live
@@ -65,21 +64,9 @@ export function createLiveRoutes({
       return streamSSE(c, async (stream) => {
         const pool = market.referencePool;
         let lastPollAt: number | null = null;
-        let finish: () => void = () => {};
-        const finished = new Promise<void>((resolve) => {
-          finish = resolve;
-        });
-        // One write at a time, in order. A failed write means the client is gone.
-        let queue = Promise.resolve();
-        const write = (frame: () => Promise<void>) => {
-          queue = queue.then(frame).catch(() => finish());
-          return queue;
-        };
-        const send = (event: string, data: unknown) =>
-          write(() => stream.writeSSE({ event, data: JSON.stringify(data) }));
-        const end = (reason: "market_closed" | "max_duration" | "server_closing") => {
-          send("end", { reason }).then(() => finish());
-        };
+        const session = sseSession(stream, live.heartbeatSeconds);
+        const { send } = session;
+        const end = (reason: LiveEnd["reason"]) => session.end(reason);
         const sendPolled = (row: MarketRow) => {
           if (row.lastPrice === null || row.priceUpdatedAt === null) return;
           if (row.priceUpdatedAt === lastPollAt) return;
@@ -95,10 +82,6 @@ export function createLiveRoutes({
 
         sendPolled(market);
         const unwatch = hub.watch(pool, onHub);
-        const heartbeat = setInterval(
-          () => write(() => stream.write(": hb\n\n").then(() => {})),
-          live.heartbeatSeconds * 1000,
-        );
         const poll = setInterval(async () => {
           try {
             const row = await markets.get(id);
@@ -109,10 +92,8 @@ export function createLiveRoutes({
           }
         }, live.pollSeconds * 1000);
         const maxAge = setTimeout(() => end("max_duration"), live.maxStreamSeconds * 1000);
-        stream.onAbort(() => finish());
 
-        await finished;
-        clearInterval(heartbeat);
+        await session.finished;
         clearInterval(poll);
         clearTimeout(maxAge);
         unwatch();

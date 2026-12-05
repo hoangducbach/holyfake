@@ -41,8 +41,7 @@ export const labels = {
         miss: "Pays $1 if the price never closes at the target before the deadline.",
         hold: "Pays $1 if the price reaches the target and is still there at the deadline.",
         fake: "Pays $1 if the price reaches the target and is back below it at the deadline.",
-        touch:
-          "Real pump and Fake pump together. Pays $1 if the price reaches the target at all.",
+        touch: "Real pump and Fake pump together. Pays $1 if the price reaches the target at all.",
       })[pick],
     buy: (pick: Pick) => `Buy ${outcomeName[pick]}`,
     buyShort: "Buy",
@@ -234,6 +233,29 @@ export const labels = {
     madeBody: (paid: string) => `You paid ${paid}.`,
     returned: (sets: string) => `Returned ${sets} sets`,
     returnedBody: (got: string) => `You got ${got} back.`,
+  },
+
+  trades: {
+    title: "Transactions",
+    listLabel: "Transactions in this market",
+    loading: "Loading transactions",
+    colTime: "Time",
+    colTrader: "Trader",
+    colAction: "Action",
+    colTokens: "Tokens",
+    colAmount: "Amount",
+    you: "You",
+    bought: "Bought",
+    sold: "Sold",
+    madeSets: "Made sets",
+    returnedSets: "Returned sets",
+    emptyTitle: "No transactions to show",
+    emptyBody: "Trades in this market appear here as they happen.",
+    newOne: "New",
+    newMany: (count: number) => `${count} new`,
+    /** `what` is the action and outcome, such as "Bought Real pump". */
+    announceOne: (what: string, amount: string) => `New transaction: ${what} for ${amount}`,
+    announceMany: (count: number) => `${count} new transactions`,
   },
 
   wallet: {

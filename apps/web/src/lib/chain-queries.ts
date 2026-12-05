@@ -20,6 +20,7 @@ export function refreshAfterTransaction(client: QueryClient) {
   void client.invalidateQueries({ queryKey: ["chain"] });
   void client.invalidateQueries({ queryKey: ["markets"] });
   void client.invalidateQueries({ queryKey: ["market"] });
+  void client.invalidateQueries({ queryKey: ["trades"] });
 }
 
 export function useMarketRead(chain: MarketChain | null) {

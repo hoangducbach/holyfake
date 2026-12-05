@@ -1,9 +1,17 @@
-import { type Candle, candleListSchema, errorSchema, faucetResponseSchema } from "@holyfake/core";
+import {
+  type Candle,
+  candleListSchema,
+  errorSchema,
+  faucetResponseSchema,
+  type Trade,
+  tradesResponseSchema,
+} from "@holyfake/core";
 import axios, { isAxiosError } from "axios";
 import { z } from "zod";
 import type { Market } from "@/data/types";
 import { apiMarketListSchema, apiMarketSchema } from "./api-schema";
 import { toMarket } from "./market-view";
+import { isShowable } from "./trades";
 
 export const api = axios.create({ baseURL: process.env.NEXT_PUBLIC_API_URL, timeout: 10_000 });
 
@@ -74,4 +82,10 @@ export async function requestTestFunds(wallet: string): Promise<FaucetResult> {
 export async function fetchCandles(id: string): Promise<Candle[] | null> {
   const list = await get(`/markets/${encodeURIComponent(id)}/candles`, candleListSchema);
   return list?.candles ?? null;
+}
+
+/** The market's trades, newest first. Empty while the API has none for it, or does not serve them yet. */
+export async function fetchTrades(id: string): Promise<Trade[]> {
+  const list = await get(`/markets/${encodeURIComponent(id)}/trades`, tradesResponseSchema);
+  return (list?.trades ?? []).filter(isShowable);
 }

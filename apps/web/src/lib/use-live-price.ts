@@ -1,8 +1,9 @@
 "use client";
 
 import { liveEventSchemas } from "@holyfake/core";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { useStreamAllowed } from "./browser-flags";
 import { coalesce } from "./coalesce";
 import {
   afterEnd,
@@ -19,24 +20,6 @@ export const LIVE_RENDER_MS = 500;
 
 const EVENT_NAMES = Object.keys(liveEventSchemas);
 
-function subscribeTo(events: string[], target: () => EventTarget) {
-  return (onChange: () => void) => {
-    const t = target();
-    for (const e of events) t.addEventListener(e, onChange);
-    return () => {
-      for (const e of events) t.removeEventListener(e, onChange);
-    };
-  };
-}
-
-const subscribeVisible = subscribeTo(["visibilitychange"], () => document);
-const subscribeOnline = subscribeTo(["online", "offline"], () => window);
-
-/** False on the server and during hydration, so a stream never opens before the page is up. */
-function useBrowserFlag(subscribe: (cb: () => void) => () => void, read: () => boolean) {
-  return useSyncExternalStore(subscribe, read, () => false);
-}
-
 type Held = { id: string; state: LiveState };
 
 /**
@@ -48,12 +31,11 @@ type Held = { id: string; state: LiveState };
  * every `LIVE_RENDER_MS`.
  */
 export function useLivePrice(marketId: string, enabled: boolean) {
-  const visible = useBrowserFlag(subscribeVisible, () => document.visibilityState === "visible");
-  const online = useBrowserFlag(subscribeOnline, () => navigator.onLine);
+  const allowed = useStreamAllowed();
   const [held, setHeld] = useState<Held>({ id: marketId, state: initialLive });
   const heldRef = useRef(held);
   heldRef.current = held;
-  const active = enabled && visible && online;
+  const active = enabled && allowed;
 
   useEffect(() => {
     if (!active) return;

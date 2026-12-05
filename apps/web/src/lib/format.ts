@@ -123,3 +123,15 @@ export function shortAddress(value: string): string {
   if (value.length <= 10) return value;
   return `${value.slice(0, 4)}…${value.slice(-4)}`;
 }
+
+const tokenCount = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** A number of outcome tokens with two decimals: "12.50". A small non-zero amount never shows as zero. */
+export function formatTokenCount(value: Numeric): string {
+  const n = Number(value);
+  if (n > 0 && n < 0.005) return "<0.01";
+  return tokenCount.format(n);
+}

@@ -27,6 +27,10 @@ export interface MarketRow {
   proofSha256: string | null;
 }
 
+/** Whether the market still takes trades at `nowSec`. */
+export const isOpen = (row: MarketRow, nowSec: number) =>
+  row.state === "open" && nowSec < row.closeTs;
+
 export interface StoredProof {
   json: string;
   sha256: string;

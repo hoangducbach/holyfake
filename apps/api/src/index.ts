@@ -10,6 +10,9 @@ import { createStreamGate } from "./live-core";
 import { createLiveHub } from "./live-hub";
 import { wsConnect } from "./live-upstream";
 import { createPgMarketRepo } from "./pg-markets";
+import { createPgTradeStore } from "./pg-trades";
+import { createTradeScanner } from "./trade-scanner";
+import { createTradeHub } from "./trades-hub";
 
 function readEnv() {
   try {
@@ -67,12 +70,34 @@ async function startFaucet(): Promise<FaucetMinter | null> {
   }
 }
 
+const log = (msg: string, fields?: Record<string, unknown>) =>
+  console.log(JSON.stringify({ ts: new Date().toISOString(), msg, ...fields }));
+
 // Without a key the hub never connects and every live stream serves the polled price.
 const liveHub = createLiveHub({
   connect: env.COINGECKO_API_KEY ? wsConnect(env.COINGECKO_API_KEY) : null,
   limits: config.live,
-  log: (msg, fields) =>
-    console.log(JSON.stringify({ ts: new Date().toISOString(), msg, ...fields })),
+  log,
+});
+
+// Trades come from the chain through the shared rate-limited RPC. Without chain reads the routes
+// serve what is stored and the streams stay quiet.
+const tradeStore = createPgTradeStore(db);
+const tradeHub = createTradeHub({
+  scan:
+    rpc && env.HOLYFAKE_PROGRAM_ID
+      ? createTradeScanner({
+          rpc,
+          programId: address(env.HOLYFAKE_PROGRAM_ID),
+          store: tradeStore,
+          signaturesPerPoll: config.trades.signaturesPerPoll,
+          log,
+        })
+      : async () => ({ trades: [], backfill: true }),
+  pollSeconds: config.trades.pollSeconds,
+  refreshSeconds: config.trades.refreshSeconds,
+  refreshWaitSeconds: config.trades.refreshWaitSeconds,
+  log,
 });
 if (!env.COINGECKO_API_KEY)
   console.log(JSON.stringify({ msg: "live prices off: no CoinGecko key" }));
@@ -99,6 +124,18 @@ const app = createApp({
     heartbeatSeconds: config.live.heartbeatSeconds,
     maxStreamSeconds: config.live.maxStreamMinutes * 60,
   },
+  trades: {
+    hub: tradeHub,
+    store: tradeStore,
+    gate: createStreamGate({
+      maxPerIp: config.trades.maxStreamsPerIp,
+      maxTotal: config.trades.maxStreams,
+    }),
+    pageSize: config.trades.pageSize,
+    pollSeconds: config.trades.pollSeconds,
+    heartbeatSeconds: config.trades.heartbeatSeconds,
+    maxStreamSeconds: config.trades.maxStreamMinutes * 60,
+  },
 });
 
 const server = serve({ fetch: app.fetch, port: env.API_PORT }, ({ port }) => {
@@ -107,8 +144,9 @@ const server = serve({ fetch: app.fetch, port: env.API_PORT }, ({ port }) => {
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
-    // Ends the open live streams, which would otherwise hold server.close open.
+    // Ends the open streams, which would otherwise hold server.close open.
     liveHub.close();
+    tradeHub.close();
     server.close(() => {
       sql.end().finally(() => process.exit(0));
     });

@@ -60,3 +60,19 @@ export function valueChange(prev: Shown, next: Shown): Change {
   }
   return b > a ? "up" : "down";
 }
+
+/**
+ * A trade that arrives live is the one moment that earns a big entrance: the row drops in with an
+ * overshooting spring and its outcome colour flashes across it, then fades. Under a second in all.
+ */
+export const dropSpring = { type: "spring", visualDuration: duration.hero, bounce: 0.5 } as const;
+
+/** How far a live row falls from, in px. */
+export const DROP_OFFSET = 28;
+
+/** The flash starts at this opacity and fades out over `FLASH_SECONDS`. */
+export const FLASH_OPACITY = 0.35;
+export const FLASH_SECONDS = 0.8;
+
+/** The "New" mark on the card header stays this long, in ms. */
+export const NEW_MARK_MS = 2400;
