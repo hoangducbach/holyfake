@@ -24,10 +24,13 @@ import { LowFundsNotice } from "./wallet/test-funds";
 export function MarketDetail({
   market,
   candles,
+  live = false,
   notice,
 }: {
   market: Market;
   candles: Candle[] | null | undefined;
+  /** The price is streaming live right now. */
+  live?: boolean;
   notice?: ReactNode;
 }) {
   const { kLevel, duration } = targetParts(market);
@@ -59,7 +62,7 @@ export function MarketDetail({
         </p>
       </div>
 
-      <StatePanel market={market} />
+      <StatePanel live={live} market={market} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:order-last">

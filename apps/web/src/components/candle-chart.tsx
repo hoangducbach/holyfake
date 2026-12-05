@@ -5,12 +5,13 @@ import {
   CandlestickSeries,
   ColorType,
   createChart,
+  type ISeriesApi,
   LineStyle,
-  type UTCTimestamp,
 } from "lightweight-charts";
 import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
 import type { Candle } from "@/data/types";
+import { type Bar, planChartUpdate, toBars } from "@/lib/chart-bars";
 import { formatClock, formatTokenPrice } from "@/lib/format";
 
 type Props = {
@@ -53,10 +54,14 @@ function palette() {
 
 export function CandleChart({ candles, k, p0, label, targetLabel, openLabel }: Props) {
   const container = useRef<HTMLDivElement>(null);
+  const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const drawn = useRef<Bar[] | null>(null);
+  const latest = useRef(candles);
+  latest.current = candles;
   const { resolvedTheme } = useTheme();
 
-  // The chart is rebuilt when the data or the theme changes; colours are read from the theme's
-  // CSS variables at that moment, so both themes work without a second palette.
+  // The chart is built once per theme and target; colours are read from the theme's CSS variables
+  // at that moment, so both themes work without a second palette. New candles do not rebuild it.
   useEffect(() => {
     const el = container.current;
     if (!el || !resolvedTheme) return;
@@ -98,20 +103,10 @@ export function CandleChart({ candles, k, p0, label, targetLabel, openLabel }: P
       },
     });
     // Missing minutes become empty slots, so a gap in the data shows as a gap on the chart.
-    const bars = candles.flatMap((x, i) => {
-      const prev = candles[i - 1];
-      const empty = [];
-      for (let t = (prev?.t ?? x.t) + 60; t < x.t; t += 60) empty.push({ time: t as UTCTimestamp });
-      const bar = {
-        time: x.t as UTCTimestamp,
-        open: Number(x.o),
-        high: Number(x.h),
-        low: Number(x.l),
-        close: Number(x.c),
-      };
-      return [...empty, bar];
-    });
+    const bars = toBars(latest.current);
     s.setData(bars);
+    series.current = s;
+    drawn.current = bars;
     c.timeScale().fitContent();
     c.applyOptions({
       layout: { textColor: p.text, fontFamily: getComputedStyle(document.body).fontFamily },
@@ -142,8 +137,24 @@ export function CandleChart({ candles, k, p0, label, targetLabel, openLabel }: P
       axisLabelVisible: true,
       title: openLabel,
     });
-    return () => c.remove();
-  }, [resolvedTheme, candles, k, p0, targetLabel, openLabel]);
+    return () => {
+      series.current = null;
+      drawn.current = null;
+      c.remove();
+    };
+  }, [resolvedTheme, k, p0, targetLabel, openLabel]);
+
+  // A streamed tick moves the last candle with `update`, so the chart and its view stay as they
+  // are. Only a correction to an older minute needs `setData`, which keeps the visible range too.
+  useEffect(() => {
+    const s = series.current;
+    if (!s) return;
+    const next = toBars(candles);
+    const plan = planChartUpdate(drawn.current, next);
+    if (plan.kind === "set") s.setData(plan.bars);
+    else for (const bar of plan.bars) s.update(bar);
+    drawn.current = next;
+  }, [candles]);
 
   return <div ref={container} aria-label={label} className="h-72 w-full sm:h-96" role="img" />;
 }

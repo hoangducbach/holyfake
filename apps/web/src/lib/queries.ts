@@ -4,8 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import type { Market } from "@/data/types";
 import { fetchCandles, fetchMarket, fetchMarkets } from "./api";
 
-/** Lists and open markets refresh every 30 s. TanStack pauses this while the tab is hidden. */
-export const REFRESH_MS = 30_000;
+/** The api refreshes prices every 15 s, so lists and open markets refetch every 10 s. TanStack pauses this while the tab is hidden. */
+export const REFRESH_MS = 10_000;
+
+/** Candles are a heavier read and change once a minute. */
+const CANDLES_REFRESH_MS = 30_000;
 
 /** A market keeps changing until it is final or voided. */
 function isLive(market: Market | null | undefined): boolean {
@@ -42,7 +45,7 @@ export function useCandles(id: string, live: boolean) {
   return useQuery({
     queryKey: ["candles", id],
     queryFn: () => fetchCandles(id),
-    refetchInterval: live ? REFRESH_MS : false,
+    refetchInterval: live ? CANDLES_REFRESH_MS : false,
     retry: false,
   });
 }

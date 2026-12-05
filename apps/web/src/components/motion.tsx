@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import {
   type Change,
@@ -66,6 +66,9 @@ export function LiveValue({
     // Derived from the previous render, so the change is known in the same pass (no effect lag).
     setShown({ text, value, change: valueChange(shown, { text, value }), n: shown.n + 1 });
   }
+  const reduced = useReducedMotion();
+  // Reduced motion: the number just changes, with no slide, fade or tint to pile up.
+  if (reduced) return <span className={`relative inline-flex ${className}`}>{text}</span>;
   const dir = shown.change === "down" ? -1 : 1;
   const bg = shown.n > 0 ? tint(tone, shown.change) : null;
 

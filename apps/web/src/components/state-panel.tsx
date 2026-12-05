@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Card } from "@heroui/react";
+import { Alert, Card, Chip } from "@heroui/react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { labels } from "@/data/labels";
@@ -13,10 +13,24 @@ import { LiveValue, Swap } from "./motion";
 import { OutcomeChip } from "./outcome";
 import { StaleNote, TimeLeftBar, useClock } from "./time";
 
-function Stat({ label, value, extra }: { label: string; value: ReactNode; extra?: ReactNode }) {
+function Stat({
+  label,
+  value,
+  extra,
+  badge,
+}: {
+  label: string;
+  value: ReactNode;
+  extra?: ReactNode;
+  /** Sits beside the label, in a row that is as tall as the badge, so it never shifts the value. */
+  badge?: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1">
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="flex min-h-6 items-center gap-2 text-sm text-muted">
+        {label}
+        {badge}
+      </dt>
       <dd className="flex flex-wrap items-center gap-2">
         <span className="text-lg font-semibold tabular-nums sm:text-xl">{value}</span>
         {extra}
@@ -55,7 +69,18 @@ function Settles({ children }: { children: ReactNode }) {
   );
 }
 
-function Panel({ market }: { market: Market }) {
+/** Says "Live" while the price streams. On polled prices it renders nothing. */
+function LiveChip({ live }: { live: boolean }) {
+  if (!live) return null;
+  return (
+    <Chip color="success" size="sm" variant="soft">
+      <span aria-hidden className="size-1.5 rounded-full bg-success motion-safe:animate-pulse" />
+      <Chip.Label className="[.light_&]:text-foreground">{labels.market.live}</Chip.Label>
+    </Chip>
+  );
+}
+
+function Panel({ market, live }: { market: Market; live: boolean }) {
   const clock = useClock();
   const now = useNow();
 
@@ -96,6 +121,7 @@ function Panel({ market }: { market: Market }) {
             </Swap>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               <Stat
+                badge={<LiveChip live={live} />}
                 extra={<StaleNote updatedAt={market.priceUpdatedAt} />}
                 label={labels.market.priceNow}
                 value={
@@ -191,10 +217,10 @@ function Panel({ market }: { market: Market }) {
  * The top of a market page. One panel, whose content follows the market's lifecycle; when the
  * state changes while the page is open, the old panel steps aside and the new one arrives.
  */
-export function StatePanel({ market }: { market: Market }) {
+export function StatePanel({ market, live = false }: { market: Market; live?: boolean }) {
   return (
     <Swap id={market.state}>
-      <Panel market={market} />
+      <Panel live={live} market={market} />
     </Swap>
   );
 }

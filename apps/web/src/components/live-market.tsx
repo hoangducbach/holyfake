@@ -2,8 +2,12 @@
 
 import { Card, Skeleton } from "@heroui/react";
 import { notFound } from "next/navigation";
+import { useMemo } from "react";
 import { labels } from "@/data/labels";
+import { mergeCandles, withLivePrice } from "@/lib/live";
 import { useCandles, useMarket } from "@/lib/queries";
+import { useLivePrice } from "@/lib/use-live-price";
+import { useNow } from "@/lib/use-now";
 import { LoadAlert } from "./load-alert";
 import { MarketDetail } from "./market-detail";
 
@@ -35,6 +39,12 @@ export function LiveMarket({ id }: { id: string }) {
   const query = useMarket(id);
   const market = query.data;
   const candles = useCandles(id, market?.state === "open" || market?.state === "closed");
+  // The stream is only for a market that is open right now; the page falls back to polling.
+  const now = useNow();
+  const streaming = market?.state === "open" && now !== null && now < market.closeTs;
+  const live = useLivePrice(id, streaming);
+  const polled = candles.isPending ? undefined : candles.data;
+  const drawn = useMemo(() => mergeCandles(polled, live.candles), [polled, live.candles]);
 
   if (market === null) notFound();
   if (market === undefined) {
@@ -57,8 +67,9 @@ export function LiveMarket({ id }: { id: string }) {
 
   return (
     <MarketDetail
-      candles={candles.isPending ? undefined : candles.data}
-      market={market}
+      candles={drawn}
+      live={live.live}
+      market={withLivePrice(market, live.price)}
       notice={
         query.isError ? (
           <LoadAlert

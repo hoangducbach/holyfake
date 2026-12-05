@@ -65,6 +65,8 @@ export const labels = {
     aboutPrices: "About prices",
     closingPrices: "Prices at close",
     priceNow: "Price now",
+    /** Shown only while the price streams live. Nothing is shown on polled prices. */
+    live: "Live",
     noPrice: "No price yet",
     targetPrice: "Target",
     openingPrice: "Opening price",
