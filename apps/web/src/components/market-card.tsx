@@ -79,7 +79,7 @@ export function MarketCard({ market }: { market: Market }) {
                 labels.market.target(kLevel, duration),
               )}
               className="after:absolute after:inset-0 focus-visible:outline-none"
-              href={`/markets/${market.id}`}
+              href={`/app/markets/${market.id}`}
             >
               {market.token.symbol}
             </NextLink>

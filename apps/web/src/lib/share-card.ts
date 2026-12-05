@@ -24,11 +24,11 @@ const withAmount = (path: string, amount: bigint | null) =>
   amount === null ? path : `${path}?w=${amount}`;
 
 export const shareImagePath = (marketId: string, amount: bigint | null) =>
-  withAmount(`/markets/${marketId}/share-card`, amount);
+  withAmount(`/app/markets/${marketId}/share-card`, amount);
 
 /** The page that is shared. Its meta tags point at the image with the same amount. */
 export const shareMarketPath = (marketId: string, amount: bigint | null) =>
-  withAmount(`/markets/${marketId}`, amount);
+  withAmount(`/app/markets/${marketId}`, amount);
 
 /**
  * The result a card may show: the market is finalized, or proposed with its challenge period over

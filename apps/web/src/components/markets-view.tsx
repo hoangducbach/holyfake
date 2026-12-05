@@ -24,7 +24,7 @@ import { PageHeader } from "./page-header";
 
 function ClearFilters({ variant }: { variant: "secondary" | "tertiary" }) {
   return (
-    <NextLink className={buttonVariants({ variant, size: "lg" })} href="/" scroll={false}>
+    <NextLink className={buttonVariants({ variant, size: "lg" })} href="/app" scroll={false}>
       {labels.markets.clearFilters}
     </NextLink>
   );

@@ -37,7 +37,7 @@ export function MarketDetail({
   const { kLevel, duration } = targetParts(market);
   return (
     <div className="flex flex-col gap-8">
-      <NextLink className={`${linkVariants().base()} w-fit text-sm`} href="/">
+      <NextLink className={`${linkVariants().base()} w-fit text-sm`} href="/app">
         <ArrowLeft aria-hidden className="size-4" />
         {labels.market.allMarkets}
       </NextLink>

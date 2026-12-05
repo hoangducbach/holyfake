@@ -27,7 +27,7 @@ export default function PageError({ error, retry }: { error: unknown; retry: () 
           <Button size="lg" variant="primary" onPress={retry}>
             {labels.pageError.tryAgain}
           </Button>
-          <NextLink className={buttonVariants({ variant: "secondary", size: "lg" })} href="/">
+          <NextLink className={buttonVariants({ variant: "secondary", size: "lg" })} href="/app">
             {labels.market.backToMarkets}
           </NextLink>
         </div>

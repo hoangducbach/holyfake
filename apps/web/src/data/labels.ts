@@ -28,6 +28,7 @@ export const labels = {
     nav: "Main",
     markets: "Markets",
     positions: "My positions",
+    docs: "Docs",
     connectWallet: "Connect wallet",
     darkMode: "Dark mode",
     network: "Runs on Solana devnet with test USDC.",

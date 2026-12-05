@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-import { MarketGridSkeleton } from "@/components/market-grid";
-import { MarketsView } from "@/components/markets-view";
+import { LandingPage } from "@/components/landing/landing-page";
 
-export default function MarketsPage() {
-  return (
-    <Suspense fallback={<MarketGridSkeleton />}>
-      <MarketsView />
-    </Suspense>
-  );
+export default function Home() {
+  return <LandingPage />;
 }

@@ -11,7 +11,7 @@ export default function MarketNotFound() {
         <h1 className="text-2xl font-semibold text-foreground">{labels.market.notFoundTitle}</h1>
         <p className="text-base text-muted">{labels.market.notFoundBody}</p>
       </div>
-      <NextLink className={buttonVariants({ variant: "secondary", size: "lg" })} href="/">
+      <NextLink className={buttonVariants({ variant: "secondary", size: "lg" })} href="/app">
         {labels.market.backToMarkets}
       </NextLink>
     </EmptyState>

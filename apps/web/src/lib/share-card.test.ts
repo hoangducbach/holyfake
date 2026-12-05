@@ -67,10 +67,10 @@ describe("parseShareAmount", () => {
 describe("share paths", () => {
   it("carry the amount as the only parameter, or none", () => {
     const id = "ca20a2c3-082d-45a5-9d8a-d39dc6e2636d";
-    expect(shareImagePath(id, null)).toBe(`/markets/${id}/share-card`);
-    expect(shareImagePath(id, 12_500_000n)).toBe(`/markets/${id}/share-card?w=12500000`);
-    expect(shareMarketPath(id, 12_500_000n)).toBe(`/markets/${id}?w=12500000`);
-    expect(shareMarketPath(id, null)).toBe(`/markets/${id}`);
+    expect(shareImagePath(id, null)).toBe(`/app/markets/${id}/share-card`);
+    expect(shareImagePath(id, 12_500_000n)).toBe(`/app/markets/${id}/share-card?w=12500000`);
+    expect(shareMarketPath(id, 12_500_000n)).toBe(`/app/markets/${id}?w=12500000`);
+    expect(shareMarketPath(id, null)).toBe(`/app/markets/${id}`);
   });
 });
 

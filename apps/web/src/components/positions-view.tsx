@@ -113,7 +113,7 @@ export function PositionsView() {
     return (
       <Empty
         action={
-          <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href="/">
+          <NextLink className={buttonVariants({ variant: "primary", size: "lg" })} href="/app">
             {labels.positions.browse}
           </NextLink>
         }

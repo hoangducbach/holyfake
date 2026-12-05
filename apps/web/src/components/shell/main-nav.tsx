@@ -7,14 +7,19 @@ import { labels } from "@/data/labels";
 
 const items = [
   {
-    href: "/",
+    href: "/app",
     label: labels.shell.markets,
-    match: (p: string) => p === "/" || p.startsWith("/markets"),
+    match: (p: string) => p === "/app" || p.startsWith("/app/markets"),
   },
   {
-    href: "/positions",
+    href: "/docs",
+    label: labels.shell.docs,
+    match: (p: string) => p.startsWith("/docs"),
+  },
+  {
+    href: "/app/positions",
     label: labels.shell.positions,
-    match: (p: string) => p.startsWith("/positions"),
+    match: (p: string) => p.startsWith("/app/positions"),
   },
 ];
 

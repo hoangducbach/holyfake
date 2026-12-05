@@ -142,7 +142,7 @@ function ConnectedProfile({ address, wallet }: { address: string; wallet: UiWall
             </Button>
             <NextLink
               className={`${buttonVariants({ variant: "tertiary", size: "lg", fullWidth: true })} min-h-11`}
-              href="/positions"
+              href="/app/positions"
               onClick={() => setOpen(false)}
             >
               <LayoutList aria-hidden className="size-4" />

@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka } from "next/font/google";
 import type { ReactNode } from "react";
-import { SiteFooter } from "@/components/shell/site-footer";
-import { SiteHeader } from "@/components/shell/site-header";
 import { labels } from "@/data/labels";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -13,6 +11,7 @@ export const metadata: Metadata = { title: labels.appName, description: labels.t
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
+/** Every page: fonts, theme and wallet. The landing page, the app and the docs add their own frame. */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={fredoka.variable}>
@@ -24,11 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           >
             {labels.shell.skipToContent}
           </a>
-          <SiteHeader />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6" id="main">
-            {children}
-          </main>
-          <SiteFooter />
+          {children}
         </Providers>
       </body>
     </html>

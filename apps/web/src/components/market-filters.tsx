@@ -56,7 +56,7 @@ export function MarketFilters({ k, duration }: { k: KFilter; duration: DurationF
     if (nextK !== "all") params.set("k", nextK);
     if (nextDuration !== "all") params.set("d", nextDuration);
     const query = params.toString();
-    router.replace(query ? `/?${query}` : "/", { scroll: false });
+    router.replace(query ? `/app?${query}` : "/app", { scroll: false });
   };
 
   return (
