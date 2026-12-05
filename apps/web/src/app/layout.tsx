@@ -7,7 +7,22 @@ import "./globals.css";
 
 const fredoka = Fredoka({ subsets: ["latin"], variable: "--font-fredoka" });
 
-export const metadata: Metadata = { title: labels.appName, description: labels.tagline };
+export const metadata: Metadata = {
+  title: labels.appName,
+  description: labels.tagline,
+  // Transparent icons: the logo drawn for dark browser chrome, and the one for light.
+  icons: {
+    icon: [
+      { url: "/brand/favicon-dark.png", type: "image/png", media: "(prefers-color-scheme: dark)" },
+      {
+        url: "/brand/favicon-light.png",
+        type: "image/png",
+        media: "(prefers-color-scheme: light)",
+      },
+    ],
+    shortcut: "/favicon.ico",
+  },
+};
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
