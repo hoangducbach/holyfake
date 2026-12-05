@@ -275,3 +275,47 @@ export type LiveStats = z.infer<typeof liveStatsSchema>;
 
 /** Response header of `GET /markets/:id/proof` that carries the sha256 of the body. */
 export const PROOF_SHA256_HEADER = "X-Proof-Sha256";
+
+/**
+ * Trades of one market, read from the program's `Traded` events on chain.
+ * `GET /markets/:id/trades` returns the newest first (at most `trades.pageSize` of them).
+ * `GET /markets/:id/trades/stream` is Server-Sent Events: a `trade` event for each new trade, in
+ * the order they happened, and one `end` event before the server closes the stream.
+ */
+export const tradeKindSchema = z.enum(["buy", "sell", "mint_set", "merge_set"]);
+
+export const tradeSchema = z.object({
+  /** Transaction signature. With `index` it identifies a trade. */
+  signature: z.string(),
+  /** Position of this trade among the trades of its transaction, from 0. */
+  index: z.number().int().nonnegative(),
+  /** Block time, unix seconds. */
+  ts: z.number().int(),
+  /** The trader's wallet address. */
+  wallet: z.string(),
+  kind: tradeKindSchema,
+  /** The outcome bought or sold. null for a set (one token of each outcome). */
+  outcome: outcomeSchema.nullable(),
+  /** Outcome tokens moved (of each outcome for a set), as a decimal string. */
+  tokens: z.string(),
+  /** USDC paid (buy, mint_set) or received (sell, merge_set), fee excluded, as a decimal string. */
+  usdc: z.string(),
+  /** Trading fee in USDC, as a decimal string. */
+  fee: z.string(),
+});
+
+export const tradesResponseSchema = z.object({ trades: z.array(tradeSchema) });
+
+export const tradeEndSchema = z.object({
+  reason: z.enum(["market_closed", "max_duration", "server_closing"]),
+});
+
+export const tradeEventSchemas = {
+  trade: tradeSchema,
+  end: tradeEndSchema,
+} as const;
+
+export type TradeKind = z.infer<typeof tradeKindSchema>;
+export type Trade = z.infer<typeof tradeSchema>;
+export type TradesResponse = z.infer<typeof tradesResponseSchema>;
+export type TradeEnd = z.infer<typeof tradeEndSchema>;
