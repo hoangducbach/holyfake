@@ -441,6 +441,8 @@ export const labels = {
   share: {
     open: "Share",
     title: "Share your call",
+    siteCardAlt:
+      "Holyfake: does this pump hold, or is it fake? Three results: never gets there, real pump, fake pump.",
     /** The card's headline, one per winning result. */
     heading: {
       fake: "I called the fake pump",

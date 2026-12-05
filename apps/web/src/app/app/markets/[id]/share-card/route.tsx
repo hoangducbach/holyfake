@@ -1,7 +1,5 @@
-import { readFile } from "node:fs/promises";
 import { ImageResponse } from "next/og";
 import { labels } from "@/data/labels";
-import type { Outcome } from "@/data/types";
 import { formatUsdcExact } from "@/lib/amounts";
 import { formatDuration, formatKLevel, formatPercent } from "@/lib/format";
 import {
@@ -11,48 +9,10 @@ import {
   fitFontSize,
   parseShareAmount,
 } from "@/lib/share-card";
+import { cardFonts, PADDING, resultStyle, SIZE, theme } from "./art";
 import { fetchMarketForShare, tokenImageData } from "./market";
 
-/**
- * The one place outside the chart with literal colours: next/og renders with Satori, which cannot
- * read CSS variables or Tailwind classes. These are the dark theme's tokens from globals.css,
- * converted from oklch to sRGB. Keep them in step with that file.
- */
-const theme = {
-  background: "#040604",
-  surface: "#141b12",
-  border: "#262a26",
-  foreground: "#f9fef8",
-  muted: "#9aa398",
-  accent: "#30b200",
-  danger: "#da3560",
-  dangerForeground: "#fcfcfc",
-  success: "#65c334",
-  successForeground: "#171916",
-  neutral: "#252924",
-} as const;
-
-/** The outcome colours and icons of MASTER.md section 2, drawn as the lucide icons' paths. */
-const resultStyle: Record<Outcome, { background: string; color: string; icon: string[] }> = {
-  fake: {
-    background: theme.danger,
-    color: theme.dangerForeground,
-    icon: ["M16 17h6v-6", "m22 17-8.5-8.5-5 5L2 7"],
-  },
-  hold: {
-    background: theme.success,
-    color: theme.successForeground,
-    icon: ["M16 7h6v6", "m22 7-8.5 8.5-5-5L2 17"],
-  },
-  miss: { background: theme.neutral, color: theme.foreground, icon: ["M5 12h14"] },
-};
-
-const SIZE = { width: 1200, height: 630 } as const;
-const PADDING = 56;
 const CONTENT_WIDTH = SIZE.width - 2 * PADDING;
-
-const readFont = (name: string) => readFile(new URL(`./fonts/${name}`, import.meta.url));
-let fonts: Promise<[Buffer, Buffer]> | undefined;
 
 const NOT_FOUND_CACHE = "public, max-age=60";
 
@@ -92,8 +52,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     amount === null ? null : { label: labels.share.won, value: amount, grow: 2 },
   ].filter((stat) => stat !== null);
 
-  fonts ??= Promise.all([readFont("Fredoka-500.ttf"), readFont("Fredoka-700.ttf")]);
-  const [regular, bold] = await fonts;
 
   // A card whose token picture could not be loaded stays out of long-lived caches, so a later
   // request can draw it with the picture.
@@ -247,10 +205,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     </div>,
     {
       ...SIZE,
-      fonts: [
-        { name: "Fredoka", data: regular, weight: 500, style: "normal" },
-        { name: "Fredoka", data: bold, weight: 700, style: "normal" },
-      ],
+      fonts: await cardFonts(),
       headers: { "Cache-Control": cache },
     },
   );
