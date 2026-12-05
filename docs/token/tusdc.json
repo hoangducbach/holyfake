@@ -1,0 +1,6 @@
+{
+  "name": "Holyfake Test USDC",
+  "symbol": "tUSDC",
+  "description": "Test USDC for Holyfake on Solana devnet. It is a devnet test token with no value: it cannot be redeemed for anything and is not issued by Circle.",
+  "image": "https://raw.githubusercontent.com/hoangducbach/holyfake/main/docs/token/tusdc.svg"
+}

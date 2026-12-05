@@ -5,7 +5,8 @@
  */
 import { address, createSolanaRpc, type Signature } from "@solana/kit";
 
-const [rpcUrl = "https://api.devnet.solana.com", apiUrl = "http://localhost:4000"] = process.argv.slice(2);
+const [rpcUrl = "https://api.devnet.solana.com", apiUrl = "http://localhost:4000"] =
+  process.argv.slice(2);
 const rpc = createSolanaRpc(rpcUrl);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const { markets } = (await (await fetch(`${apiUrl}/markets`)).json()) as {

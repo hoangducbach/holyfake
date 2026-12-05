@@ -55,6 +55,20 @@ export {
   subsidy,
 } from "./lmsr";
 export {
+  createMetadataInstruction,
+  type DecodedMetadata,
+  decodeMetadataAccount,
+  decodeMintAuthority,
+  METADATA_ACCOUNT_SIZE,
+  type MetadataPlan,
+  metadataAddress,
+  metadataCreateCostLamports,
+  planMetadata,
+  TOKEN_METADATA_PROGRAM_ADDRESS,
+  type TokenMetadataFields,
+  updateMetadataInstruction,
+} from "./metadata";
+export {
   configAddress,
   feeVaultAddress,
   type MarketAddresses,

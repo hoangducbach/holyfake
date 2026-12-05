@@ -94,6 +94,8 @@ The validator refuses `--bind-address 0.0.0.0`, so it binds 127.0.0.1. Windows r
 6. Paste the printed `USDC_MINT=` line into `.env`.
 7. Restart the stack: `docker compose up -d --build`. The resolver logs `chain writes are on` and creates each new market on chain before storing it; the api serves on-chain prices and `POST /faucet`.
 
+Optional, once: name the test USDC so explorers and wallets stop showing "Unknown Token": `docker compose run --rm --build token-metadata`. It creates a Metaplex Token Metadata account ("Holyfake Test USDC", `tUSDC`, icon and description from `docs/token/tusdc.json`, which wallets read from the raw GitHub URL once that file is pushed to `main`). The resolver key signs and pays; it must be the mint authority. The account costs its rent plus Metaplex's flat 0.01 SOL fee (about 0.0119 SOL on devnet). A rerun prints what the account holds and sends nothing; if the values in `apps/resolver/src/token-metadata.ts` have changed, add `--update` to overwrite them.
+
 RPC limits (`config.chain.rpc`): every process sends at most 4 requests a second (2 in flight, 250 ms apart) and retries HTTP 429, 5xx and dropped connections up to 5 times with exponential backoff and jitter, honouring Retry-After. Public devnet allows about 100 requests per 10 s per IP and 40 per 10 s per method; with a private RPC URL the spacing can be lowered.
 
 ## Known limits (devnet build)

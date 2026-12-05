@@ -59,6 +59,15 @@ services:
     env_file: .env
     command: ["node", "--import", "tsx", "src/setup.ts"]
 
+  # Names the test USDC mint in explorers and wallets (Metaplex Token Metadata). Idempotent; prints
+  # public information. Add --update to overwrite metadata that differs.
+  #   docker compose run --rm --build token-metadata [--update]
+  token-metadata:
+    build: { <<: *build, target: resolver }
+    profiles: ["setup"]
+    env_file: .env
+    entrypoint: ["node", "--import", "tsx", "src/token-metadata.ts"]
+
   web:
     build:
       <<: *build
