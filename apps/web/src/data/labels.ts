@@ -38,11 +38,11 @@ export const labels = {
     name: (pick: Pick) => outcomeName[pick],
     pays: (pick: Pick) =>
       ({
-        miss: "Pays 1 USDC if the price never closes at the target before the deadline.",
-        hold: "Pays 1 USDC if the price reaches the target and is still there at the deadline.",
-        fake: "Pays 1 USDC if the price reaches the target and is back below it at the deadline.",
+        miss: "Pays $1 if the price never closes at the target before the deadline.",
+        hold: "Pays $1 if the price reaches the target and is still there at the deadline.",
+        fake: "Pays $1 if the price reaches the target and is back below it at the deadline.",
         touch:
-          "Real pump and Fake pump together. Pays 1 USDC if the price reaches the target at all.",
+          "Real pump and Fake pump together. Pays $1 if the price reaches the target at all.",
       })[pick],
     buy: (pick: Pick) => `Buy ${outcomeName[pick]}`,
     buyShort: "Buy",
@@ -59,9 +59,9 @@ export const labels = {
       "Fake pump ÷ (Real pump + Fake pump): how likely the market thinks a fall is, if the price reaches the target.",
     aboutDumpChance: "How this is worked out",
     prices: "Prices",
-    pricesHelp: "Each price is what one token costs. A winning token pays 1 USDC.",
+    pricesHelp: "Each price is what one token costs. A winning token pays $1.",
     /** The one unit label for a group of prices shown without it. */
-    pricesUnit: "Price per token, in USDC",
+    pricesUnit: "Price per token",
     aboutPrices: "About prices",
     closingPrices: "Prices at close",
     priceNow: "Price now",
@@ -107,7 +107,15 @@ export const labels = {
     proposedBody: (time: string) =>
       `This result becomes final at ${time}, unless it is challenged. Claims open then.`,
     finalTitle: (outcome: string) => `Result: ${outcome}`,
-    finalBody: "This result is final. Winning tokens pay 1 USDC each.",
+    finalLabel: "Result",
+    finalWhat: (pick: Pick) =>
+      ({
+        miss: "The price never closed at the target.",
+        hold: "The price reached the target and stayed there.",
+        fake: "The price reached the target, then fell back below it.",
+        touch: "The price reached the target.",
+      })[pick],
+    finalBody: "This result is final. Winning tokens pay $1 each.",
     reviewTitle: "Under review",
     reviewBody: {
       gap: "The price data has a gap of 10 minutes or more, so the result is being checked by hand. Claims are paused until it is settled.",
@@ -164,8 +172,8 @@ export const labels = {
     pickLabel: "Outcome",
     amountLabel: "Amount",
     amountHelp: "In USDC.",
-    errorRequired: "Enter an amount in USDC.",
-    errorMin: "Enter at least 1 USDC.",
+    errorRequired: "Enter an amount.",
+    errorMin: "Enter at least $1.",
     errorBalance: (balance: string) => `You have ${balance}. Enter less, or get test funds.`,
     capped: "That is the most one trade can buy. You pay less than you entered.",
     tooSmall: "This amount buys no tokens. Enter more.",
@@ -214,10 +222,10 @@ export const labels = {
 
   sets: {
     title: "Sets",
-    help: "A set is one token of each outcome: Never got there, Real pump and Fake pump. One of them always wins, so a set costs 1 USDC and can go back for 1 USDC until the result is in.",
+    help: "A set is one token of each outcome: Never got there, Real pump and Fake pump. One of them always wins, so a set costs $1 and can go back for $1 until the result is in.",
     held: (sets: string) => `You hold ${sets} complete sets.`,
     amountLabel: "Number of sets",
-    amountHelp: "Each set costs 1 USDC.",
+    amountHelp: "Each set costs $1.",
     errorRequired: "Enter a number of sets.",
     errorMaxReturn: (sets: string) => `You hold ${sets} complete sets. Enter that or less.`,
     make: (usdc: string) => `Make sets for ${usdc}`,

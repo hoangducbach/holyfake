@@ -28,7 +28,7 @@ import type { MarketChain, OutcomePrices, Pick } from "@/data/types";
 import { formatTokens, formatUsdcExact, toMicroAmount } from "@/lib/amounts";
 import type { MarketRead } from "@/lib/chain";
 import { useMarketRead, useWalletRead } from "@/lib/chain-queries";
-import { formatPrice, formatPriceCompact } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { pickOrder, pickPrice } from "@/lib/market";
 import {
   type BuyPlan,
@@ -78,7 +78,7 @@ function PriceRows({ prices, onBuy }: { prices: OutcomePrices; onBuy?: (p: Pick)
               </div>
               <LiveValue
                 className="text-lg font-semibold tabular-nums"
-                text={formatPriceCompact(pickPrice(prices, p))}
+                text={formatPrice(pickPrice(prices, p))}
                 value={pickPrice(prices, p)}
               />
               {onBuy ? (
@@ -305,7 +305,7 @@ function BuyFlow({ prices, chain }: { prices: OutcomePrices; chain: MarketChain 
                         <OutcomeIcon pick={p} />
                         <span className="flex-1">{labels.outcome.name(p)}</span>
                         <span className="tabular-nums text-muted">
-                          {formatPriceCompact(pickPrice(prices, p))}
+                          {formatPrice(pickPrice(prices, p))}
                         </span>
                       </Radio.Content>
                     </Radio>

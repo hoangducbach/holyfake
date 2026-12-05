@@ -10,7 +10,7 @@ import { duration, ease, spring } from "@/lib/motion";
 import { useNow } from "@/lib/use-now";
 import { StateChip, TouchedChip } from "./market-bits";
 import { LiveValue, Swap } from "./motion";
-import { OutcomeChip } from "./outcome";
+import { OutcomeChip, OutcomeResult, outcomeStyle } from "./outcome";
 import { StaleNote, TimeLeftBar, useClock } from "./time";
 
 function Stat({
@@ -176,20 +176,38 @@ function Panel({ market, live }: { market: Market; live: boolean }) {
           </Card.Content>
         </Card>
       );
-    case "finalized":
+    case "finalized": {
+      const { outcome, settlePrice } = market.settlement;
       return (
-        <Card>
-          <Card.Content className="gap-4">
-            <div className="flex flex-wrap items-center gap-2" role="status">
-              <StateChip state="finalized" />
-              <Outcome pick={market.settlement.outcome} />
+        <Card className={`border ${outcomeStyle[outcome].tint}`}>
+          <Card.Content className="gap-5">
+            <div className="flex flex-col gap-3" role="status">
+              <div className="flex flex-wrap items-center gap-2">
+                <StateChip state="finalized" />
+                <span className="text-sm text-muted">{labels.statePanel.finalLabel}</span>
+              </div>
+              <motion.div
+                animate={{ opacity: 1, scale: 1 }}
+                className="origin-left"
+                initial={{ opacity: 0, scale: 0.9 }}
+                transition={spring.pop}
+              >
+                <OutcomeResult pick={outcome} size="lg" />
+              </motion.div>
+              <p className="text-lg">{labels.statePanel.finalWhat(outcome)}</p>
             </div>
             <Settles>
-              <p className="text-lg">{labels.statePanel.finalBody}</p>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                <Stat label={labels.market.settlePrice} value={formatTokenPrice(settlePrice)} />
+                <Stat label={labels.market.targetPrice} value={formatTokenPrice(market.k)} />
+                <Stat label={labels.market.openingPrice} value={formatTokenPrice(market.p0)} />
+              </dl>
+              <p className="text-sm text-muted">{labels.statePanel.finalBody}</p>
             </Settles>
           </Card.Content>
         </Card>
       );
+    }
     case "under_review":
       return (
         <Alert status="warning">

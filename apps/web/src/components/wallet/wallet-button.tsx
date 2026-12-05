@@ -124,7 +124,7 @@ function ConnectedProfile({ address, wallet }: { address: string; wallet: UiWall
             />
             <Balance
               label={labels.wallet.usdcBalance}
-              value={data ? formatMicro(data.usdc, 2) : failed ? "—" : null}
+              value={data ? `$${formatMicro(data.usdc, 2)}` : failed ? "—" : null}
             />
           </div>
 

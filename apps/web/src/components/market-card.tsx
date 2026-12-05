@@ -2,11 +2,11 @@ import { Card } from "@heroui/react";
 import NextLink from "next/link";
 import { labels } from "@/data/labels";
 import type { Market, OutcomePrices } from "@/data/types";
-import { formatPercent, formatPriceCompact } from "@/lib/format";
+import { formatPercent, formatPrice } from "@/lib/format";
 import { pickOrder, pickPrice, resultOutcome, targetParts } from "@/lib/market";
 import { StateChip, TargetChip, TokenAvatar, TouchedChip } from "./market-bits";
 import { LiveValue } from "./motion";
-import { OutcomeChip, OutcomeIcon } from "./outcome";
+import { OutcomeIcon, OutcomeResult, outcomeStyle } from "./outcome";
 import { StaleNote, TimeLeftBar } from "./time";
 
 /** The four prices in a 2x2 grid. Space is tight, so the numbers drop the unit and one line names it. */
@@ -23,7 +23,7 @@ export function PriceList({ prices }: { prices: OutcomePrices }) {
             </dt>
             <dd className="text-lg font-semibold tabular-nums">
               <LiveValue
-                text={formatPriceCompact(pickPrice(prices, pick))}
+                text={formatPrice(pickPrice(prices, pick))}
                 value={pickPrice(prices, pick)}
               />
             </dd>
@@ -53,7 +53,7 @@ function ClosedHero({ market }: { market: Market }) {
   const outcome = resultOutcome(market);
   return (
     <div className="flex min-h-18 flex-col items-start justify-center gap-2">
-      {outcome ? <OutcomeChip pick={outcome} size="lg" /> : <StateChip state={market.state} />}
+      {outcome ? <OutcomeResult pick={outcome} /> : <StateChip state={market.state} />}
     </div>
   );
 }
@@ -61,10 +61,13 @@ function ClosedHero({ market }: { market: Market }) {
 export function MarketCard({ market }: { market: Market }) {
   const { kLevel, duration } = targetParts(market);
   const open = market.state === "open";
+  const final = market.state === "finalized" ? outcomeStyle[market.settlement.outcome].tint : "";
   return (
     // Hover is pointer-only (Tailwind's hover needs a hovering device). The press scale is the
     // card's own feedback, since the link inside it is not a HeroUI button.
-    <Card className="relative h-full gap-4 transition-[background-color,scale] duration-150 ease-out hover:bg-surface-secondary active:scale-[0.99] motion-reduce:active:scale-100 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+    <Card
+      className={`relative h-full gap-4 transition-[background-color,scale] duration-150 ease-out hover:bg-surface-secondary active:scale-[0.99] motion-reduce:active:scale-100 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${final ? `border ${final}` : ""}`}
+    >
       <Card.Header className="flex-row items-center gap-3">
         <TokenAvatar token={market.token} />
         <div className="min-w-0 flex-1">

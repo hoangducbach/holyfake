@@ -37,34 +37,22 @@ export function formatTokenPrice(value: Numeric): string {
   return usdSmall.format(n);
 }
 
-/**
- * A USDC number with two decimals and no unit, for a group of numbers that names "USDC" once:
- * "25.00". A small non-zero amount never shows as zero.
- */
-export function formatUsdcCompact(value: Numeric): string {
-  const n = Number(value);
-  if (n > 0 && n < 0.005) return "<0.01";
-  return twoDecimals.format(n);
-}
-
-/** A USDC amount: "25.00 USDC". */
+/** A USDC amount with two decimals: "$25.00". A small non-zero amount never shows as zero. */
 export function formatUsdc(value: Numeric): string {
-  return `${formatUsdcCompact(value)} USDC`;
+  const n = Number(value);
+  if (n > 0 && n < 0.005) return "<$0.01";
+  return `$${twoDecimals.format(n)}`;
 }
 
 /**
- * An outcome price (0 to 1 USDC) without the unit: "0.33". A live price never shows as 1.00,
- * since a token that costs 1 USDC could not pay anything back.
+ * An outcome price (0 to 1 USDC): "$0.33". A live price never shows as $1.00, since a token that
+ * costs 1 USDC could not pay anything back. A small non-zero price never shows as zero.
  */
-export function formatPriceCompact(price: Numeric): string {
-  const n = Number(price);
-  if (n < 1 && n >= 0.995) return ">0.99";
-  return formatUsdcCompact(n);
-}
-
-/** An outcome price on its own: "0.33 USDC". */
 export function formatPrice(price: Numeric): string {
-  return `${formatPriceCompact(price)} USDC`;
+  const n = Number(price);
+  if (n < 1 && n >= 0.995) return ">$0.99";
+  if (n > 0 && n < 0.005) return "<$0.01";
+  return `$${twoDecimals.format(n)}`;
 }
 
 /** A probability (0 to 1) as a whole percent. */

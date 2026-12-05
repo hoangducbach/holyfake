@@ -25,7 +25,7 @@ describe("formatMicro", () => {
 
 describe("formatUsdcExact and formatTokens", () => {
   it("names the unit for USDC and leaves tokens bare", () => {
-    expect(formatUsdcExact(10_100_000n)).toBe("10.10 USDC");
+    expect(formatUsdcExact(10_100_000n)).toBe("$10.10");
     expect(formatTokens(29_574_112n)).toBe("29.574112");
   });
 });

@@ -16,9 +16,9 @@ export function formatMicro(micro: bigint, maxDecimals = 6): string {
   return `${grouped.format(whole)}.${trimmed}`;
 }
 
-/** The exact amount a wallet pays or gets: "9.999876 USDC". */
+/** The exact amount a wallet pays or gets: "$9.999876". */
 export function formatUsdcExact(micro: bigint): string {
-  return `${formatMicro(micro)} USDC`;
+  return `$${formatMicro(micro)}`;
 }
 
 /** Lamports as SOL with at most 3 decimals: "0.512 SOL". */
