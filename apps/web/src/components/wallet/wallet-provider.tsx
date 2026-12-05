@@ -14,6 +14,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { CHAIN } from "@/lib/chain";
@@ -63,6 +64,20 @@ function useReconnect(wallets: readonly UiWallet[], connected: boolean) {
 }
 
 /**
+ * The newest value behind a ref that never changes. The wallet hooks return a new function on
+ * every render for wallets that build their feature objects on each read; an effect that depended
+ * on that function set the signer after every render, and that endless loop of updates kept
+ * route changes from ever finishing.
+ */
+function useLatest<T>(value: T) {
+  const ref = useRef(value);
+  useEffect(() => {
+    ref.current = value;
+  });
+  return ref;
+}
+
+/**
  * Picks the signing path. Prefer signTransaction: the app then sends through its own devnet RPC,
  * so the transaction lands on devnet whatever network the wallet itself is set to. A wallet that
  * only signs and sends gets that path instead. One hook each, so each lives in its own component.
@@ -74,12 +89,12 @@ function SignBridge({
   account: UiWalletAccount;
   onSigner: (s: WalletSigner) => void;
 }) {
-  const sign = useSignTransaction(account, CHAIN);
+  const sign = useLatest(useSignTransaction(account, CHAIN));
   useEffect(() => {
     onSigner({
       address: account.address,
       mode: "sign",
-      sign: async (transaction) => (await sign({ transaction })).signedTransaction,
+      sign: async (transaction) => (await sign.current({ transaction })).signedTransaction,
     });
   }, [account.address, sign, onSigner]);
   return null;
@@ -92,12 +107,12 @@ function SignAndSendBridge({
   account: UiWalletAccount;
   onSigner: (s: WalletSigner) => void;
 }) {
-  const signAndSend = useSignAndSendTransaction(account, CHAIN);
+  const signAndSend = useLatest(useSignAndSendTransaction(account, CHAIN));
   useEffect(() => {
     onSigner({
       address: account.address,
       mode: "signAndSend",
-      signAndSend: async (transaction) => (await signAndSend({ transaction })).signature,
+      signAndSend: async (transaction) => (await signAndSend.current({ transaction })).signature,
     });
   }, [account.address, signAndSend, onSigner]);
   return null;
