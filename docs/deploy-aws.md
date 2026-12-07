@@ -107,6 +107,6 @@ docker compose -f compose.yaml -f compose.aws.yaml up -d --build
 - **Cost.** `t3.medium` on demand is about 30 USD a month, plus a few dollars for disk and the Elastic IP. Stop the instance when you do not need it.
 - **Share cards and Blinks on X** need the site on HTTPS, which this setup gives.
 
-## Not tested
+## Status
 
-This setup was written but not run on AWS: the Caddy config and `compose.aws.yaml` have not started on a real server yet. Expect to fix small things on the first run.
+This setup runs the live site (holyfake.live, app.holyfake.live, api.holyfake.live) since 5 December 2026. If Caddy asks for a certificate before the DNS records exist, it backs off; `docker restart holyfake-caddy-1` makes it try again at once.

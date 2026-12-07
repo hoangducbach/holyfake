@@ -1,0 +1,26 @@
+# Holyfake
+
+> A three-outcome prediction market on Solana devnet for one question about a trending memecoin: does this pump hold, or is it fake? CoinGecko's onchain API picks the tokens and supplies the candles that decide each result; one Anchor program holds the funds and prices trades with an LMSR market maker. Every result has a public proof file whose hash is stored on chain.
+
+Devnet build for the Long Tail hackathon (CoinGecko API × Solana), December 2026. The "USDC" is a test token; no real money is used.
+
+## Start here
+
+- [For reviewers](docs/for-reviewers.md): claims with evidence, comparison with other market designs, what works, what is not done
+- [README](README.md): architecture diagrams, CoinGecko endpoints, program design, setup
+
+## Details
+
+- [Build spec](docs/spec.md): settlement algorithm, program instructions, invariants
+- [Program README](programs/README.md): tests, security review findings, known limits
+- [Blinks](docs/blinks.md): trading a market from a Solana Action link
+- [Deploy](docs/deploy-aws.md): the live setup on one EC2 instance
+- [Compute units](docs/measurements/compute-units-2026-12-04.md): measured cost of each instruction
+
+## Live
+
+- Site: https://holyfake.live
+- App: https://app.holyfake.live
+- API: https://api.holyfake.live/markets
+- Demo video: https://youtu.be/PEhyrNCQmnM
+- Program (devnet): 2vi4V25TgC1Ri1bM63UYXixd8fahfz6GPR27e854TAJW
